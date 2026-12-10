@@ -1,0 +1,13 @@
+{
+  "owner": "OWNER",
+  "repo": "liquid-desk",
+  "channel": "stable",
+  "feedUrl": "https://github.com/OWNER/liquid-desk/releases/latest/download/latest.json",
+  "publicKeyPath": "ota/keys/ota-public.pem",
+  "artifactHosts": [
+    "github.com",
+    "objects.githubusercontent.com",
+    "release-assets.githubusercontent.com"
+  ],
+  "notes": "把 OWNER/REPO 替换为实际仓库后，再接入客户端与 workflow。"
+}

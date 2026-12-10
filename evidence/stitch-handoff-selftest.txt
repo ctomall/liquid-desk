@@ -1,0 +1,9 @@
+PASS  合法交付通过
+PASS  token 漂移被抓
+PASS  未知 token 标注被抓
+PASS  图标缺失被抓
+PASS  伪造状态图被抓
+PASS  4×4 占位组件图被抓
+PASS  组件契约缺失被抓
+
+STITCH HANDOFF SELF-TEST PASS (7/7 mutations blocked)

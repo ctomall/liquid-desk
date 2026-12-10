@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.ota-keys/
+.DS_Store
+*.log
+
+# 私钥绝不入库；公钥可以提交
+*.pem
+!ota/keys/*.pem

@@ -1,0 +1,248 @@
+{
+  "meta": {
+    "name": "liquid-desk-contrast",
+    "version": "0.2.0",
+    "contractVersion": 2,
+    "updatedAt": "2026-12-10",
+    "status": "draft-for-review",
+    "notes": "半透明玻璃的可读性门禁。每个 pair 的 stack 是自底向上的合成层（wallpaper → scrim → surface）；fg 允许带 alpha，会先与合成后的背景合成再计算 WCAG 对比度。所有壁纸样本都必须通过，取最小值。"
+  },
+  "wallpapers": [
+    {
+      "id": "black",
+      "hex": "#000000"
+    },
+    {
+      "id": "white",
+      "hex": "#FFFFFF"
+    },
+    {
+      "id": "gray",
+      "hex": "#808080"
+    },
+    {
+      "id": "red",
+      "hex": "#FF3B30"
+    },
+    {
+      "id": "green",
+      "hex": "#34C759"
+    },
+    {
+      "id": "blue",
+      "hex": "#0A84FF"
+    }
+  ],
+  "pairs": [
+    {
+      "id": "text-primary-on-fill",
+      "fg": "ld.color.text.primary",
+      "stack": [
+        "ld.color.glass.scrim",
+        "ld.color.glass.fill"
+      ],
+      "use": "body",
+      "surface": "ld.color.glass.fill"
+    },
+    {
+      "id": "text-secondary-on-fill",
+      "fg": "ld.color.text.secondary",
+      "stack": [
+        "ld.color.glass.scrim",
+        "ld.color.glass.fill"
+      ],
+      "use": "body",
+      "surface": "ld.color.glass.fill"
+    },
+    {
+      "id": "text-primary-on-raised",
+      "fg": "ld.color.text.primary",
+      "stack": [
+        "ld.color.glass.scrim",
+        "ld.color.glass.raised"
+      ],
+      "use": "body",
+      "surface": "ld.color.glass.raised"
+    },
+    {
+      "id": "text-secondary-on-raised",
+      "fg": "ld.color.text.secondary",
+      "stack": [
+        "ld.color.glass.scrim",
+        "ld.color.glass.raised"
+      ],
+      "use": "body",
+      "surface": "ld.color.glass.raised"
+    },
+    {
+      "id": "text-primary-on-overlay",
+      "fg": "ld.color.text.primary",
+      "stack": [
+        "ld.color.glass.scrim",
+        "ld.color.glass.overlay"
+      ],
+      "use": "body",
+      "surface": "ld.color.glass.overlay"
+    },
+    {
+      "id": "text-secondary-on-overlay",
+      "fg": "ld.color.text.secondary",
+      "stack": [
+        "ld.color.glass.scrim",
+        "ld.color.glass.overlay"
+      ],
+      "use": "body",
+      "surface": "ld.color.glass.overlay"
+    },
+    {
+      "id": "text-tertiary-on-fill",
+      "fg": "ld.color.text.tertiary",
+      "stack": [
+        "ld.color.glass.scrim",
+        "ld.color.glass.fill"
+      ],
+      "use": "large",
+      "surface": "ld.color.glass.fill"
+    },
+    {
+      "id": "text-link-on-fill",
+      "fg": "ld.color.text.link",
+      "stack": [
+        "ld.color.glass.scrim",
+        "ld.color.glass.fill"
+      ],
+      "use": "body",
+      "surface": "ld.color.glass.fill"
+    },
+    {
+      "id": "accent-on-accent",
+      "fg": "ld.color.accent.on",
+      "stack": [
+        "ld.color.accent.fill"
+      ],
+      "use": "body",
+      "surface": "ld.color.accent.fill"
+    },
+    {
+      "id": "focus-ring-on-fill",
+      "fg": "ld.color.accent.focusRing",
+      "stack": [
+        "ld.color.glass.scrim",
+        "ld.color.glass.fill"
+      ],
+      "use": "non-text",
+      "surface": "ld.color.glass.fill"
+    },
+    {
+      "id": "focus-ring-on-raised",
+      "fg": "ld.color.accent.focusRing",
+      "stack": [
+        "ld.color.glass.scrim",
+        "ld.color.glass.raised"
+      ],
+      "use": "non-text",
+      "surface": "ld.color.glass.raised"
+    },
+    {
+      "id": "status-success-on-fill",
+      "fg": "ld.color.status.success",
+      "stack": [
+        "ld.color.glass.scrim",
+        "ld.color.glass.fill"
+      ],
+      "use": "body",
+      "surface": "ld.color.glass.fill"
+    },
+    {
+      "id": "status-warning-on-fill",
+      "fg": "ld.color.status.warning",
+      "stack": [
+        "ld.color.glass.scrim",
+        "ld.color.glass.fill"
+      ],
+      "use": "body",
+      "surface": "ld.color.glass.fill"
+    },
+    {
+      "id": "status-danger-on-fill",
+      "fg": "ld.color.status.danger",
+      "stack": [
+        "ld.color.glass.scrim",
+        "ld.color.glass.fill"
+      ],
+      "use": "body",
+      "surface": "ld.color.glass.fill"
+    },
+    {
+      "id": "status-info-on-fill",
+      "fg": "ld.color.status.info",
+      "stack": [
+        "ld.color.glass.scrim",
+        "ld.color.glass.fill"
+      ],
+      "use": "body",
+      "surface": "ld.color.glass.fill"
+    },
+    {
+      "id": "text-primary-on-opaque",
+      "fg": "ld.color.text.primary",
+      "stack": [
+        "ld.color.surface.opaque"
+      ],
+      "use": "body",
+      "surface": "ld.color.surface.opaque"
+    },
+    {
+      "id": "text-secondary-on-opaque",
+      "fg": "ld.color.text.secondary",
+      "stack": [
+        "ld.color.surface.opaque"
+      ],
+      "use": "body",
+      "surface": "ld.color.surface.opaque"
+    },
+    {
+      "id": "focus-ring-on-opaque",
+      "fg": "ld.color.accent.focusRing",
+      "stack": [
+        "ld.color.surface.opaque"
+      ],
+      "use": "non-text",
+      "surface": "ld.color.surface.opaque"
+    },
+    {
+      "id": "selection-text-on-selection",
+      "fg": "ld.color.selection.text",
+      "stack": [
+        "ld.color.glass.scrim",
+        "ld.color.glass.fill",
+        "ld.color.selection.fill"
+      ],
+      "use": "body",
+      "surface": "ld.color.selection.fill"
+    }
+  ],
+  "exemptions": [
+    {
+      "token": "ld.color.glass.stroke",
+      "scope": "decorative-hairline",
+      "reason": "1px 内描边是装饰性高光，不是控件识别的唯一线索；控件仍有形状/文字/焦点环。若未来把描边作为边界唯一线索，此项必须撤销。",
+      "owner": "lead",
+      "expires": "2027-01-31"
+    },
+    {
+      "token": "ld.color.glass.specular",
+      "scope": "decorative-highlight",
+      "reason": "顶部高光仅表达材质方向，不承载信息。",
+      "owner": "lead",
+      "expires": "2027-01-31"
+    },
+    {
+      "token": "ld.color.text.disabled",
+      "scope": "disabled-control",
+      "reason": "WCAG 对比度要求不适用于 disabled 控件；但仍要求 disabled 与 enabled 可区分，且不得作为唯一状态提示。",
+      "owner": "lead",
+      "expires": "2027-01-31"
+    }
+  ]
+}

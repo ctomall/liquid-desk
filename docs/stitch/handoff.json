@@ -1,0 +1,169 @@
+{
+  "version": 1,
+  "root": "stitch",
+  "tokens": "tokens/token-map.json",
+  "screens": [
+    {
+      "id": "command-center",
+      "width": 1440,
+      "height": 900,
+      "states": [
+        "light",
+        "dark",
+        "l0"
+      ]
+    },
+    {
+      "id": "session-panel",
+      "width": 420,
+      "height": 560,
+      "states": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "insights-canvas",
+      "width": 1440,
+      "height": 900,
+      "states": [
+        "light",
+        "dark"
+      ]
+    },
+    {
+      "id": "overlays",
+      "width": 1440,
+      "height": 900,
+      "states": [
+        "light",
+        "dark"
+      ]
+    }
+  ],
+  "components": [
+    {
+      "id": "windowFrame",
+      "shots": [
+        "default",
+        "inactive"
+      ]
+    },
+    {
+      "id": "glassPanel",
+      "shots": [
+        "default"
+      ]
+    },
+    {
+      "id": "toolbar",
+      "shots": [
+        "default"
+      ]
+    },
+    {
+      "id": "sidebar",
+      "shots": [
+        "default",
+        "collapsed"
+      ]
+    },
+    {
+      "id": "commandPalette",
+      "shots": [
+        "default",
+        "empty"
+      ]
+    },
+    {
+      "id": "dataCard",
+      "shots": [
+        "default",
+        "loading",
+        "empty",
+        "error"
+      ]
+    },
+    {
+      "id": "button",
+      "shots": [
+        "default",
+        "hover",
+        "active",
+        "focus-visible",
+        "disabled",
+        "loading"
+      ]
+    },
+    {
+      "id": "statusPill",
+      "shots": [
+        "success",
+        "warning",
+        "danger",
+        "info",
+        "neutral"
+      ]
+    },
+    {
+      "id": "textField",
+      "shots": [
+        "default",
+        "focus-visible",
+        "error",
+        "disabled"
+      ]
+    },
+    {
+      "id": "dialog",
+      "shots": [
+        "default",
+        "destructive"
+      ]
+    },
+    {
+      "id": "emptyState",
+      "shots": [
+        "no-data",
+        "error"
+      ]
+    },
+    {
+      "id": "toast",
+      "shots": [
+        "info",
+        "success",
+        "warning",
+        "danger"
+      ]
+    },
+    {
+      "id": "chart",
+      "shots": [
+        "default",
+        "loading",
+        "empty",
+        "error"
+      ]
+    },
+    {
+      "id": "table",
+      "shots": [
+        "default",
+        "loading",
+        "empty",
+        "error"
+      ]
+    }
+  ],
+  "annotations": [
+    "annotations/command-center.md",
+    "annotations/session-panel.md",
+    "annotations/insights-canvas.md",
+    "annotations/overlays.md",
+    "annotations/components.md"
+  ],
+  "contractVersion": 2,
+  "icons": "assets/icons",
+  "minIcons": 6
+}

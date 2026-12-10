@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "channel": "stable",
+  "version": "0.2.0",
+  "publishedAt": "2026-12-10T00:00:00Z",
+  "minimumOs": "26.0",
+  "artifacts": [
+    {
+      "platform": "darwin",
+      "arch": "arm64",
+      "kind": "dmg",
+      "url": "https://github.com/OWNER/REPO/releases/download/v0.2.0/LiquidDesk-0.2.0-arm64.dmg",
+      "size": 123456789,
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    {
+      "platform": "darwin",
+      "arch": "x64",
+      "kind": "zip",
+      "url": "https://github.com/OWNER/REPO/releases/download/v0.2.0/LiquidDesk-0.2.0-x64.zip",
+      "size": 120000000,
+      "sha256": "1111111111111111111111111111111111111111111111111111111111111111"
+    }
+  ]
+}

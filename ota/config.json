@@ -1,0 +1,12 @@
+{
+  "owner": "ctomall",
+  "repo": "liquid-desk",
+  "channel": "stable",
+  "feedUrl": "https://github.com/ctomall/liquid-desk/releases/latest/download/latest.json",
+  "publicKeyPath": "ota/keys/ota-public.pem",
+  "artifactHosts": [
+    "github.com",
+    "objects.githubusercontent.com",
+    "release-assets.githubusercontent.com"
+  ]
+}

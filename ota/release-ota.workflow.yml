@@ -1,0 +1,120 @@
+name: Release + OTA
+
+# 触发：打 tag，例如 v0.2.0。
+# 该 workflow 是 OTA 发布模板；在 apps/desktop 构建命令接入前，会明确失败，不会伪造发布。
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: OTA tests
+        run: node --test ota/test/ota.test.mjs
+
+      - name: Require signing material
+        env:
+          OTA_SIGNING_PRIVATE_KEY: ${{ secrets.OTA_SIGNING_PRIVATE_KEY }}
+          OTA_PUBLIC_KEY: ${{ secrets.OTA_PUBLIC_KEY }}
+        run: |
+          test -n "${OTA_SIGNING_PRIVATE_KEY}" || { echo "::error::缺少 secret OTA_SIGNING_PRIVATE_KEY"; exit 1; }
+          test -f ota/keys/ota-public.pem || test -n "${OTA_PUBLIC_KEY}" || { echo "::error::缺少 ota/keys/ota-public.pem 或 secret OTA_PUBLIC_KEY"; exit 1; }
+
+      - name: Materialize keys
+        env:
+          OTA_SIGNING_PRIVATE_KEY: ${{ secrets.OTA_SIGNING_PRIVATE_KEY }}
+          OTA_PUBLIC_KEY: ${{ secrets.OTA_PUBLIC_KEY }}
+        run: |
+          umask 077
+          printf '%s' "${OTA_SIGNING_PRIVATE_KEY}" > "$RUNNER_TEMP/ota-private.pem"
+          if [ -f ota/keys/ota-public.pem ]; then
+            cp ota/keys/ota-public.pem "$RUNNER_TEMP/ota-public.pem"
+          else
+            printf '%s' "${OTA_PUBLIC_KEY}" > "$RUNNER_TEMP/ota-public.pem"
+          fi
+
+      - name: Build desktop app
+        run: |
+          if [ ! -f apps/desktop/package.json ]; then
+            echo "::error::apps/desktop 尚未接入构建；OTA 发布不会在空产物上伪造成功。"
+            exit 1
+          fi
+          corepack enable
+          pnpm install --frozen-lockfile
+          pnpm --filter @liquid-desk/desktop build
+
+      - name: Build signed OTA manifest
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          BASE="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}"
+          ARGS=()
+          shopt -s nullglob
+          for f in dist/*.dmg; do
+            case "$f" in
+              *arm64*) ARCH=arm64 ;;
+              *x64*|*intel*) ARCH=x64 ;;
+              *) echo "::error::无法从文件名推断 macOS 架构: $f"; exit 1 ;;
+            esac
+            ARGS+=(--artifact "darwin:${ARCH}:dmg:${f}")
+          done
+          for f in dist/*.zip; do
+            case "$f" in
+              *arm64*) ARCH=arm64 ;;
+              *x64*|*intel*) ARCH=x64 ;;
+              *) echo "::error::无法从文件名推断 macOS 架构: $f"; exit 1 ;;
+            esac
+            ARGS+=(--artifact "darwin:${ARCH}:zip:${f}")
+          done
+          if [ "${#ARGS[@]}" -eq 0 ]; then
+            echo "::error::dist/ 下没有 dmg/zip 制品"
+            exit 1
+          fi
+          node ota/src/cli.mjs build-manifest \
+            --version "${TAG#v}" \
+            --channel stable \
+            --base-url "${BASE}" \
+            --out "$RUNNER_TEMP/latest.json" \
+            "${ARGS[@]}"
+          node ota/src/cli.mjs sign \
+            --manifest "$RUNNER_TEMP/latest.json" \
+            --key "$RUNNER_TEMP/ota-private.pem" \
+            --out "$RUNNER_TEMP/latest.json.sig"
+          node ota/src/cli.mjs verify \
+            --manifest "$RUNNER_TEMP/latest.json" \
+            --sig "$RUNNER_TEMP/latest.json.sig" \
+            --public-key "$RUNNER_TEMP/ota-public.pem"
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/* "$RUNNER_TEMP/latest.json" "$RUNNER_TEMP/latest.json.sig" --clobber
+          else
+            gh release create "$TAG" dist/* "$RUNNER_TEMP/latest.json" "$RUNNER_TEMP/latest.json.sig" \
+              --title "$TAG" --generate-notes
+          fi
+          echo "OTA feed: https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/latest.json"

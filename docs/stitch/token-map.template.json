@@ -1,0 +1,257 @@
+{
+  "contractVersion": 2,
+  "source": "contracts/tokens.json@0.2.0",
+  "note": "由代码侧从 tokens.json 生成的颜色底稿；stitch/设计回填到 stitch/tokens/token-map.json 时不得改值。",
+  "colors": {
+    "ld.color.glass.scrim": {
+      "light": {
+        "hex": "#FFFFFF",
+        "alpha": 0.3
+      },
+      "dark": {
+        "hex": "#000000",
+        "alpha": 0.38
+      }
+    },
+    "ld.color.glass.fill": {
+      "light": {
+        "hex": "#FFFFFF",
+        "alpha": 0.58
+      },
+      "dark": {
+        "hex": "#0B0B0F",
+        "alpha": 0.62
+      }
+    },
+    "ld.color.glass.raised": {
+      "light": {
+        "hex": "#FFFFFF",
+        "alpha": 0.68
+      },
+      "dark": {
+        "hex": "#141418",
+        "alpha": 0.7
+      }
+    },
+    "ld.color.glass.overlay": {
+      "light": {
+        "hex": "#FFFFFF",
+        "alpha": 0.76
+      },
+      "dark": {
+        "hex": "#1B1B20",
+        "alpha": 0.78
+      }
+    },
+    "ld.color.glass.stroke": {
+      "light": {
+        "hex": "#000000",
+        "alpha": 0.1
+      },
+      "dark": {
+        "hex": "#FFFFFF",
+        "alpha": 0.14
+      }
+    },
+    "ld.color.glass.specular": {
+      "light": {
+        "hex": "#FFFFFF",
+        "alpha": 0.6
+      },
+      "dark": {
+        "hex": "#FFFFFF",
+        "alpha": 0.22
+      }
+    },
+    "ld.color.glass.tintAmbient": {
+      "light": {
+        "hex": "#DCE9FF",
+        "alpha": 0.14
+      },
+      "dark": {
+        "hex": "#4C6FFF",
+        "alpha": 0.1
+      }
+    },
+    "ld.color.text.primary": {
+      "light": {
+        "hex": "#1D1D1F",
+        "alpha": 0.94
+      },
+      "dark": {
+        "hex": "#F5F5F7",
+        "alpha": 0.96
+      }
+    },
+    "ld.color.text.secondary": {
+      "light": {
+        "hex": "#2C2C2E",
+        "alpha": 0.86
+      },
+      "dark": {
+        "hex": "#E5E5EA",
+        "alpha": 0.84
+      }
+    },
+    "ld.color.text.tertiary": {
+      "light": {
+        "hex": "#3A3A3C",
+        "alpha": 0.72
+      },
+      "dark": {
+        "hex": "#E5E5EA",
+        "alpha": 0.62
+      }
+    },
+    "ld.color.text.disabled": {
+      "light": {
+        "hex": "#3A3A3C",
+        "alpha": 0.4
+      },
+      "dark": {
+        "hex": "#E5E5EA",
+        "alpha": 0.36
+      }
+    },
+    "ld.color.text.link": {
+      "light": {
+        "hex": "#073C8E",
+        "alpha": 1
+      },
+      "dark": {
+        "hex": "#A8C7FA",
+        "alpha": 1
+      }
+    },
+    "ld.color.accent.fill": {
+      "light": {
+        "hex": "#0066CC",
+        "alpha": 1
+      },
+      "dark": {
+        "hex": "#A8C7FA",
+        "alpha": 1
+      }
+    },
+    "ld.color.accent.fillHover": {
+      "light": {
+        "hex": "#0059B3",
+        "alpha": 1
+      },
+      "dark": {
+        "hex": "#C2D8FF",
+        "alpha": 1
+      }
+    },
+    "ld.color.accent.fillPressed": {
+      "light": {
+        "hex": "#004C99",
+        "alpha": 1
+      },
+      "dark": {
+        "hex": "#8FB6F5",
+        "alpha": 1
+      }
+    },
+    "ld.color.accent.on": {
+      "light": {
+        "hex": "#FFFFFF",
+        "alpha": 1
+      },
+      "dark": {
+        "hex": "#001B3D",
+        "alpha": 1
+      }
+    },
+    "ld.color.accent.focusRing": {
+      "light": {
+        "hex": "#073C8E",
+        "alpha": 1
+      },
+      "dark": {
+        "hex": "#A8C7FA",
+        "alpha": 1
+      }
+    },
+    "ld.color.status.success": {
+      "light": {
+        "hex": "#0A4A25",
+        "alpha": 1
+      },
+      "dark": {
+        "hex": "#6FD69A",
+        "alpha": 1
+      }
+    },
+    "ld.color.status.warning": {
+      "light": {
+        "hex": "#5C3800",
+        "alpha": 1
+      },
+      "dark": {
+        "hex": "#F2C14E",
+        "alpha": 1
+      }
+    },
+    "ld.color.status.danger": {
+      "light": {
+        "hex": "#7F1A12",
+        "alpha": 1
+      },
+      "dark": {
+        "hex": "#FF9E96",
+        "alpha": 1
+      }
+    },
+    "ld.color.status.info": {
+      "light": {
+        "hex": "#073C8E",
+        "alpha": 1
+      },
+      "dark": {
+        "hex": "#A8C7FA",
+        "alpha": 1
+      }
+    },
+    "ld.color.selection.fill": {
+      "light": {
+        "hex": "#0066CC",
+        "alpha": 0.24
+      },
+      "dark": {
+        "hex": "#A8C7FA",
+        "alpha": 0.28
+      }
+    },
+    "ld.color.selection.text": {
+      "light": {
+        "hex": "#1D1D1F",
+        "alpha": 0.94
+      },
+      "dark": {
+        "hex": "#F5F5F7",
+        "alpha": 0.96
+      }
+    },
+    "ld.color.surface.opaque": {
+      "light": {
+        "hex": "#F2F2F7",
+        "alpha": 1
+      },
+      "dark": {
+        "hex": "#1C1C1E",
+        "alpha": 1
+      }
+    },
+    "ld.color.surface.clear": {
+      "light": {
+        "hex": "#000000",
+        "alpha": 0
+      },
+      "dark": {
+        "hex": "#000000",
+        "alpha": 0
+      }
+    }
+  }
+}

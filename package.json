@@ -1,0 +1,19 @@
+{
+  "name": "liquid-desk-contracts",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "tokens": "node --no-warnings scripts/build-tokens.mjs",
+    "tokens:check": "node --no-warnings scripts/build-tokens.mjs --check",
+    "validate": "node --no-warnings scripts/validate-contracts.mjs",
+    "stitch:check": "node --no-warnings scripts/check-stitch-handoff.mjs",
+    "stitch:selftest": "node --no-warnings scripts/check-stitch-handoff.mjs --self-test",
+    "gate": "npm run tokens:check && npm run validate && npm run stitch:selftest",
+    "ota:test": "node --test ota/test/ota.test.mjs",
+    "ota:keygen": "node ota/src/cli.mjs keygen --out-dir .ota-keys"
+  }
+}
