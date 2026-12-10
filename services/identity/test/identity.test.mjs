@@ -397,6 +397,14 @@ test('forced password change: gate, change, revoke others, audit', async (t) => 
 });
 
 
+test('login without company slug resolves single tenant', async (t) => {
+  const app = await setup();
+  t.after(app.close);
+  const login = await request(app.url, 'POST', '/api/auth/login', null, { email: 'owner@acme.test', password: 'OwnerPass!123' });
+  assert.equal(login.status, 200);
+  assert.ok(login.body.token);
+});
+
 test('AI kernel: models, session, mock run, usage', async (t) => {
   const app = await setup();
   t.after(app.close);

@@ -59,7 +59,7 @@ HTTP / UI           /api/ai/* → apps/identity-console AI 页
 ## 验收
 
 ```bash
-node --test services/identity/test/identity.test.mjs   # 14/14（含 AI mock）
+node --test services/identity/test/identity.test.mjs   # 15/15（含 AI mock）
 npm run gate
 ```
 

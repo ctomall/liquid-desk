@@ -58,7 +58,7 @@ companies 1─* audit_logs
 
 ## 3. 认证
 
-- 登录：`POST /api/auth/login {companySlug,email,password}` → `{token,expiresAt,user}`。
+- 登录：`POST /api/auth/login {email,password}`；单租户可省略 `companySlug` → `{token,expiresAt,user}`。
 - Bearer token：`Authorization: Bearer <token>`；token 只存 SHA-256 hash，原始 token 不落库。
 - 密码：scrypt（N=16384,r=8,p=1）+ 随机盐；不返回 hash。
 - 强制改密：`must_change_password=true` 时仅允许 `me/logout/password`；改密撤销其他会话，写 `auth.password_change` 审计。

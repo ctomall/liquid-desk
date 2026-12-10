@@ -126,7 +126,6 @@ async function main() {
     const screenshots = [];
     const loginPath = join(SCREENS, 'login.png');
     await page.screenshot({ path: loginPath });
-    await page.fill('#company', 'demo');
     await page.fill('#email', 'owner@demo.test');
     await page.fill('#password', 'DemoPass!123');
     await page.click('#login-form button[type=submit]');
@@ -376,7 +375,6 @@ async function main() {
     });
     const dark = await darkContext.newPage();
     await dark.goto(`${started.url}/console/?theme=dark`, { waitUntil: 'networkidle' });
-    await dark.fill('#company', 'demo');
     await dark.fill('#email', 'owner@demo.test');
     await dark.fill('#password', 'NewOwnerPass!123');
     await dark.click('#login-form button[type=submit]');

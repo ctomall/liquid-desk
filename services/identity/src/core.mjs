@@ -287,11 +287,19 @@ export async function getSession(db, token) {
 }
 
 export async function login(db, { companySlug, email: userEmail, password, ttlMs = 8 * 60 * 60 * 1000 }, meta = {}) {
-  const c = await db.get('SELECT * FROM companies WHERE slug = ?', [slug(companySlug, 'companySlug')]);
+  const normalizedEmail = email(userEmail);
+  let c;
+  if (companySlug) {
+    c = await db.get('SELECT * FROM companies WHERE slug = ?', [slug(companySlug, 'companySlug')]);
+  } else {
+    const matches = await db.all('SELECT c.* FROM users u JOIN companies c ON c.id = u.company_id WHERE u.email = ? AND c.status = ? ORDER BY c.created_at LIMIT 2', [normalizedEmail, 'active']);
+    if (matches.length > 1) fail(400, 'COMPANY_REQUIRED', '该邮箱属于多个公司，请提供公司标识');
+    c = matches[0];
+  }
   assert(c && c.status === 'active', 401, 'AUTH_INVALID', '公司或账号不正确');
-  const user = await db.get('SELECT * FROM users WHERE company_id = ? AND email = ?', [c.id, email(userEmail)]);
+  const user = await db.get('SELECT * FROM users WHERE company_id = ? AND email = ?', [c.id, normalizedEmail]);
   if (!user || user.status !== 'active' || !verifyPassword(password, user.password_hash)) {
-    await audit(db, c.id, user?.id ?? null, 'auth.login.failed', 'session', null, { email: userEmail, reason: 'invalid_credentials' }, meta);
+    await audit(db, c.id, user?.id ?? null, 'auth.login.failed', 'session', null, { email: normalizedEmail, reason: 'invalid_credentials' }, meta);
     fail(401, 'AUTH_INVALID', '公司或账号不正确');
   }
   const token = createSessionToken();

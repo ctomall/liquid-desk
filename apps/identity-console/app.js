@@ -642,7 +642,7 @@ $('#login-form').addEventListener('submit', async (event) => {
   event.preventDefault();
   $('#login-error').textContent = '';
   try {
-    const body = await api('/api/auth/login', { method: 'POST', body: JSON.stringify({ companySlug: $('#company').value, email: $('#email').value, password: $('#password').value }) });
+    const body = await api('/api/auth/login', { method: 'POST', body: JSON.stringify({ email: $('#email').value, password: $('#password').value }) });
     state.token = body.token;
     localStorage.setItem('ld.identity.token', body.token);
     await boot();
