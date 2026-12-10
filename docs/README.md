@@ -38,7 +38,7 @@
 ## 3. 命令（先跑，再看文档）
 
 ```bash
-npm run gate        # token 漂移 + 契约门禁 + 模块校验 + identity 12/12 + desktop 6/6 + stitch 7/7
+npm run gate        # token 漂移 + 契约门禁 + 模块校验 + identity 12/12 + desktop 7/7 + stitch 7/7
 npm run ota:test    # OTA manifest/签名/客户端 7/7
 node ota/src/cli.mjs --help
 ```

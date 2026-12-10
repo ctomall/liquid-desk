@@ -7,3 +7,4 @@ dist/
 # 私钥绝不入库；公钥可以提交
 *.pem
 !ota/keys/*.pem
+apps/desktop/package-lock.json

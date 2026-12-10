@@ -592,7 +592,7 @@ function showUpdateDialog(result) {
         try {
           const staged = await window.desktop.stageUpdate();
           $('#update-status-value').textContent = '已暂存';
-          $('#update-body').innerHTML = `<div class="pill success">已暂存，重启应用后安装</div><div class="audit-detail" style="margin-top:var(--ld-space-s3)">v${esc(staged.version)}\n${esc(staged.asar)}</div><button id="restart-update" class="btn primary" style="margin-top:var(--ld-space-s3)">重启并安装</button>`;
+          $('#update-body').innerHTML = `<div class="pill success">已暂存，重启应用后安装</div><div class="audit-detail" style="margin-top:var(--ld-space-s3)">v${esc(staged.version)}\n${esc(staged.asar ?? staged.image)}</div><button id="restart-update" class="btn primary" style="margin-top:var(--ld-space-s3)">重启并安装</button>`;
           $('#restart-update').addEventListener('click', () => window.desktop.restart());
         } catch (error) {
           $('#update-body').innerHTML = `<div class="pill danger">${esc(error.message)}</div>`;

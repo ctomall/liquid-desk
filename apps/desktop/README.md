@@ -44,32 +44,32 @@ npm run desktop:screenshots
 
 - Linux unpacked 包（~275MB）和 **AppImage**（~120MB）已生成。
 - AppImage 在 Xvfb 实跑并截图；AppImage 是只读 squashfs，**不能**用 app.asar adapter 替换内部 resources。
-- unpacked 包的 app.asar staged apply 已实测（0.2.1→0.2.2）；AppImage 文件级替换、macOS 签名/公证、Windows 签名未实现。
+- unpacked 包的 app.asar staged apply 已实测（0.2.1→0.2.2）；AppImage 目标文件替换已实测到 0.2.2；macOS 签名/公证、Windows 签名未实现。
 - 详见 [desktop-release](../../docs/desktop-release.md)。
 
 ## 安装 adapter
 
 `src/install-adapter.mjs` 已接：
 
-1. 下载 zip → 解包 `app.asar` → 暂存到 `userData/updates/`，写 `pending.json`。
-2. 打包应用下次启动时，在创建窗口前校验 asar sha256、替换 `resources/app.asar`，并 `app.relaunch()`。
-3. 实测打包副本：0.2.1 → 0.2.2，重启后从 app.asar 回读 `package.json` 版本为 **0.2.2**。
+1. zip：解包 `app.asar` → 暂存 → 打包应用启动前替换 `resources/app.asar`。
+2. AppImage：暂存新 `.AppImage` → 启动前校验 sha256 → 替换 `process.env.APPIMAGE` 目标文件。
+3. 实测：unpacked 0.2.1→0.2.2 app.asar；AppImage 目标文件 sha256 与新 0.2.2 一致，解包后 app.asar `package.json` version=**0.2.2**。
 
-**边界**：只替换 app.asar（应用代码）；Electron 二进制、macOS dmg/Windows NSIS 安装、签名/公证、回滚仍未实现。
+**边界**：AppImage 文件替换已实测到目标文件/内部版本；运行中的 AppImage 完整 relaunch 未做 E2E。macOS dmg/Windows NSIS、签名/公证、回滚仍未实现。
 
 ## 已验收
 
 - Electron 45.7.0 真窗口，`frame:false`、自绘 titlebar、`window-fsm` 状态 `ready`（revision 4）。
 - 1440×900 视口、0 页面错误、L1 玻璃降级（`native-bridge-missing`，Linux 无 macOS 原生桥）。
 - `WINDOW_TRANSITIONS` 的 create/materialize/loading/ready、hide/show、close/closed、RETRY guard 由 4 条单测覆盖。
-- `desktop:test` 6/6 进入 `npm run gate`（window FSM 4 + install adapter 2）。
+- `desktop:test` 7/7 进入 `npm run gate`（window FSM 4 + install adapter 3）。
 
 ## 未验收 / 边界
 
 - **maximize**：Xvfb 没有窗口管理器，`BrowserWindow.maximize()` 不改变 `isMaximized()`；未做视觉验收。macOS 原生窗口管理器下需真机复验。
 - 透明/玻璃材质在 Linux Xvfb 只渲染 CSS 回退，不代表 macOS 27 真材质。
 - Linux unpacked/AppImage 已生成；macOS dmg/公证、Windows 安装器未做。
-- AppImage 更新需替换 .AppImage 文件，当前未实现。
+- AppImage 目标文件替换已实测；运行中 AppImage 的完整 relaunch 未做 E2E。
 - 安装 adapter 只替换 app.asar；Electron 二进制/安装器替换未做。
 - renderer 仍是参考控制台，不是 Stitch 图；Stitch 仍 PENDING。
 

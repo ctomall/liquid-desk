@@ -13,7 +13,7 @@
 | 下载并校验 size/sha256 | ✅ | `ota/src/client.mjs downloadArtifact` |
 | 篡改 manifest / 错误公钥 / 4×4 之类伪造 | ✅ 拒绝 | `node --test ota/test/ota.test.mjs`（6/6 PASS） |
 | GitHub Release 自动发布 | 🟡 模板 | `.github/workflows/release-ota.yml`，待 app 构建接入 |
-| 自动安装/替换 app | 🟡 app.asar 已接 | **app.asar staged apply 已实现并实测**；Electron 二进制/平台安装器、签名/公证仍未完成 |
+| 自动安装/替换 app | 🟡 代码层已接 | **app.asar 与 AppImage 文件替换已实现并实测**；Electron 二进制/平台安装器 relaunch、签名/公证仍未完成 |
 | GitHub 仓库创建/推送 | ⏸ 待人工授权 | 见 §6 |
 
 ## 2. 更新源与文件
@@ -122,7 +122,7 @@ node ota/src/cli.mjs verify --manifest latest.example.json --sig /dev/null --pub
 
 - 没有 app 构建、没有真实安装包、没有代码签名/公证。
 - 没有真实 GitHub Release、没有可用的 `latest.json`。
-- app.asar 安装 adapter 已实现；Electron 二进制/平台安装器替换、签名/公证仍未完成，不写成“全量自动安装”。
+- app.asar 与 AppImage 文件替换 adapter 已实现；完整 AppImage relaunch、平台安装器、签名/公证仍未完成，不写成“全量自动安装”。
 - 没有把 PAT 写进客户端，也没有为了“跑通”跳过签名/哈希校验。
 
 

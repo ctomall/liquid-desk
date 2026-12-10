@@ -64,9 +64,12 @@ Electron main update-manager
 
 已验证：0.2.1 → 0.2.2，本地 HTTP feed，DEV Ed25519 公钥 `ota/keys/ota-public.pem`，artifact 4123 bytes，sha256 校验通过，0 页面错误。
 
-**已实现**：unpacked 包的 app.asar staged apply（zip → asar → userData → 重启替换 resources/app.asar，打包副本实测 0.2.1→0.2.2）。
-**注意**：AppImage 是只读 squashfs，app.asar adapter 不能替换其中的 resources；AppImage 更新必须替换 `.AppImage` 文件，尚未实现。
-**未实现**：Electron 二进制/平台安装器替换（macOS dmg、Windows NSIS、Linux AppImage）、回滚、差分更新、后台静默更新。
+**已实现**：
+- unpacked：app.asar staged apply（打包副本实测 0.2.1→0.2.2）。
+- AppImage：新 `.AppImage` 暂存 → 启动前校验 sha256 → 替换 `process.env.APPIMAGE` 目标；目标文件 sha256 与 0.2.2 一致，解包后 app.asar version=0.2.2。
+
+**未做**：运行中的 AppImage 完整 relaunch E2E；AppImage 只读 squashfs 内的 resources 不用 app.asar adapter。
+**未实现**：macOS dmg、Windows NSIS 安装器替换、完整 AppImage relaunch E2E、回滚、差分更新、后台静默更新。
 
 ### 生产发布步骤
 
@@ -88,7 +91,7 @@ Electron main update-manager
 | OTA 签名 manifest 检查 | ✅ 本地 fixture 验证 |
 | OTA 下载 + size/sha256 | ✅ 本地 fixture 验证 |
 | OTA app.asar 安装（unpacked） | ✅ 已实测（打包副本 0.2.1→0.2.2） |
-| OTA AppImage 文件替换 | ❌ 未实现（squashfs 只读） |
+| OTA AppImage 文件替换 | ✅ 目标文件/内部版本 0.2.2 已实测；完整 relaunch 未 E2E |
 | OTA 二进制/平台安装器替换、回滚 | ❌ P1 |
 | 生产密钥轮换 | ❌ 当前是 DEV key |
 

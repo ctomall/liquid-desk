@@ -75,7 +75,7 @@ export function createUpdateManager({ send, currentVersion, publicKeyPath, feedU
     state = { ...state, status: 'staging', currentVersion };
     emit();
     try {
-      const staged = await stageUpdate({ downloaded: state.downloaded, version: state.result.version, userData });
+      const staged = await stageUpdate({ downloaded: state.downloaded, version: state.result.version, userData, kind: state.result.artifact?.kind ?? 'zip', appImagePath: process.env.APPIMAGE });
       state = { ...state, status: 'staged', currentVersion, staged };
       emit();
       return staged;

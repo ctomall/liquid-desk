@@ -127,10 +127,10 @@ ipcMain.on('window:action', (_event, action) => {
 
 app.whenReady().then(async () => {
   try {
-    const applied = await applyPending({ userData: app.getPath('userData'), resourcesPath: process.resourcesPath, isPackaged: app.isPackaged });
+    const applied = await applyPending({ userData: app.getPath('userData'), resourcesPath: process.resourcesPath, isPackaged: app.isPackaged, appImagePath: process.env.APPIMAGE });
     if (applied.status === 'applied') {
       console.log(`applied pending update ${applied.version}; relaunching`);
-      app.relaunch();
+      app.relaunch(applied.kind === 'AppImage' && process.env.APPIMAGE ? { execPath: process.env.APPIMAGE } : undefined);
       app.exit(0);
       return;
     }
