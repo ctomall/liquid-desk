@@ -541,8 +541,64 @@ document.documentElement.dataset.theme = new URLSearchParams(location.search).ge
 if (state.token) boot().catch(() => logout());
 else { $('#login').hidden = false; $('#app').hidden = true; }
 
+async function checkForUpdates() {
+  const button = $('#update-button');
+  button.disabled = true;
+  button.textContent = '检查中…';
+  try {
+    const result = await window.desktop.checkUpdate();
+    showUpdateDialog(result);
+  } catch (error) {
+    toast(error.message);
+  } finally {
+    button.disabled = false;
+    button.textContent = '检查更新';
+  }
+}
+
+function showUpdateDialog(result) {
+  const modal = $('#modal');
+  $('#toast').hidden = true;
+  $('#modal-title').textContent = '软件更新';
+  const labels = {
+    'update-available': '可更新',
+    'up-to-date': '已是最新',
+    'channel-mismatch': '通道不匹配',
+    'no-artifact': '当前平台无制品',
+    'unsupported-os': '系统版本不满足',
+    error: '检查失败',
+  };
+  const artifact = result.artifact;
+  $('#modal-form').innerHTML = `
+    <div class="kv"><span>当前版本</span><span>${esc(result.currentVersion)}</span><span>可用版本</span><span>${esc(result.version || '—')}</span><span>通道</span><span>${esc(result.channel || 'stable')}</span><span>状态</span><span id="update-status-value">${esc(labels[result.status] || result.status)}</span></div>
+    <div id="update-body">${artifact ? `<div class="audit-detail">${esc(artifact.kind)} · ${esc(artifact.platform)}/${esc(artifact.arch)}\n${artifact.size} bytes\nsha256 ${esc(artifact.sha256)}</div>` : '<div class="empty">没有可用制品</div>'}</div>
+    <div class="modal-actions">${result.status === 'update-available' ? '<button id="download-update" class="btn primary">下载并校验</button>' : ''}<button id="close-update" class="btn ghost">关闭</button></div>`;
+  modal.hidden = false;
+  const close = () => { modal.hidden = true; $('#modal-form').innerHTML = ''; };
+  $('#modal-close').onclick = close;
+  $('#close-update').onclick = close;
+  $('#download-update')?.addEventListener('click', async () => {
+    const button = $('#download-update');
+    button.disabled = true;
+    button.textContent = '下载中…';
+    $('#update-body').innerHTML = '<div class="muted">下载并校验 sha256…</div>';
+    try {
+      const downloaded = await window.desktop.downloadUpdate();
+      $('#update-status-value').textContent = '已验证';
+      $('#update-body').innerHTML = `<div class="pill success">已下载并校验</div><div class="audit-detail" style="margin-top:var(--ld-space-s3)">${esc(downloaded.path)}\n${downloaded.size} bytes\nsha256 ${esc(downloaded.sha256)}</div>`;
+      button.remove();
+    } catch (error) {
+      $('#update-body').innerHTML = `<div class="pill danger">${esc(error.message)}</div>`;
+      button.disabled = false;
+      button.textContent = '重试下载';
+    }
+  });
+}
+
 if (window.desktop) {
   document.documentElement.dataset.desktop = 'true';
+  $('#update-button').hidden = false;
+  $('#update-button').addEventListener('click', checkForUpdates);
   const note = $('.titlebar-note');
   const applyWindowState = (next) => {
     document.documentElement.dataset.windowStatus = next.status;

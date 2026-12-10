@@ -25,12 +25,14 @@
     "desktop:build": "node scripts/build-window-runtime.mjs",
     "desktop:test": "node --test apps/desktop/test/window-fsm.test.mjs",
     "desktop:start": "ELECTRON_NO_SANDBOX=1 electron apps/desktop/src/main.mjs",
-    "desktop:screenshots": "xvfb-run -a -s \"-screen 0 1600x1000x24\" node scripts/render-electron-screenshots.mjs"
+    "desktop:screenshots": "xvfb-run -a -s \"-screen 0 1600x1000x24\" node scripts/render-electron-screenshots.mjs",
+    "desktop:package": "electron-packager apps/desktop LiquidDesk --platform=linux --arch=x64 --electron-version=45.7.0 --out=dist/desktop --overwrite --asar --prune=true --ignore=^/test --ignore=^/README\\.md$"
   },
   "dependencies": {
     "pg": "8.23.1"
   },
   "devDependencies": {
+    "@electron/packager": "^20.3.1",
     "electron": "^45.7.0",
     "typescript": "^5.9.3"
   }

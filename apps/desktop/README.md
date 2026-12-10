@@ -35,6 +35,17 @@ npm run desktop:screenshots
 
 产物：`/storage/artifacts/pro/identity-electron-20261210/screens/`（overview/users/roles/org）。
 
+## 打包 / OTA
+
+```bash
+npm run desktop:package   # Linux unpacked → dist/desktop/LiquidDesk-linux-x64
+npm run desktop:screenshots
+```
+
+- 已生成 Linux unpacked 包（~275MB，未签名、非 AppImage）。
+- OTA 检查/下载/Ed25519 签名校验/sha256 校验已接 `update-manager.mjs`；本地 0.2.1→0.2.2 fixture 验证。
+- 安装/替换 app、macOS 签名/公证、Windows 签名未实现；见 [desktop-release](../../docs/desktop-release.md)。
+
 ## 已验收
 
 - Electron 45.7.0 真窗口，`frame:false`、自绘 titlebar、`window-fsm` 状态 `ready`（revision 4）。

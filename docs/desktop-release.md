@@ -1,0 +1,92 @@
+# 桌面打包 / 签名 / OTA
+
+> 目标：把 Electron 壳变成可分发制品，并把签名更新链路接上。
+> **当前环境是 Linux 无 Apple 证书、无公证账号，因此签名/公证不能在这里执行，不能声称完成。**
+
+## 1. 已执行：Linux 打包
+
+```bash
+npm run desktop:package
+# electron-packager apps/desktop LiquidDesk --platform=linux --arch=x64 \
+#   --electron-version=45.7.0 --out=dist/desktop --overwrite --asar
+```
+
+产物：`dist/desktop/LiquidDesk-linux-x64/`，约 275MB，主程序 `LiquidDesk`。
+这是**未签名、未 AppImage 化**的 unpacked 目录；生产需要再打 AppImage/deb 并签名。
+
+Electron 启动仍需身份服务：
+
+```bash
+node services/identity/src/cli.mjs serve --port 4310 --db liquid_desk_identity
+CONSOLE_URL=http://127.0.0.1:4310/console/ dist/desktop/LiquidDesk-linux-x64/LiquidDesk
+```
+
+## 2. macOS 签名 + 公证（未执行）
+
+前置：Apple Developer ID Application 证书、Team ID、notarytool 凭据。
+
+```bash
+# 1) 打包（在 macOS 上）
+npx electron-packager apps/desktop LiquidDesk --platform=darwin --arch=arm64 \
+  --electron-version=45.7.0 --out=dist/desktop --overwrite --asar \
+  --osx-sign.identity="Developer ID Application: <TEAM>" \
+  --osx-sign.hardened-runtime --osx-sign.entitlements=build/entitlements.mac.plist
+
+# 2) 公证
+ditto -c -k --keepParent dist/desktop/LiquidDesk-darwin-arm64/LiquidDesk.app LiquidDesk.zip
+xcrun notarytool submit LiquidDesk.zip --keychain-profile <PROFILE> --wait
+xcrun stapler staple dist/desktop/LiquidDesk-darwin-arm64/LiquidDesk.app
+
+# 3) 打 dmg
+hdiutil create -volname LiquidDesk -srcfolder LiquidDesk.app -ov -format UDZO LiquidDesk-0.2.1.dmg
+```
+
+**未执行原因**：本机 Linux，无证书/公证账号；`apps/desktop` 也还没有 entitlements 文件。不要写“已签名/已公证”。
+
+## 3. Windows 签名（未执行）
+
+需要 Authenticode 证书；`signtool sign /fd SHA256 /tr <timestamp> /td SHA256`。当前未配置。
+
+## 4. OTA 链路（已执行本地 fixture）
+
+```text
+Electron main update-manager
+  → ota/src/client.mjs checkForUpdate
+  → fetch latest.json + latest.json.sig
+  → Ed25519 verifyDetachedSignature(public key)
+  → selectArtifact(platform/arch)
+  → downloadArtifact → size + sha256 校验
+  → 状态 verified（不安装）
+```
+
+已验证：0.2.1 → 0.2.2，本地 HTTP feed，DEV Ed25519 公钥 `ota/keys/ota-public.pem`，artifact 4123 bytes，sha256 校验通过，0 页面错误。
+
+**未实现**：下载后的安装/替换 app（macOS dmg 挂载替换、Windows NSIS、Linux AppImage 替换）、回滚、差分更新、后台静默更新。`ota/README` 仍将自动安装标为 P1。
+
+### 生产发布步骤
+
+1. 生成**独立生产** Ed25519 密钥；公钥发版，私钥只放签名机/GitHub Secret。仓库里的 `ota/keys/ota-public.pem` 是 DEV key，不是生产信任根。
+2. 打包/签名/公证得到 `LiquidDesk.dmg` / `.zip` / `.AppImage`。
+3. 用 `ota/src/cli.mjs build-manifest --version … --base-url https://github.com/.../releases/download/v… --artifact darwin:arm64:dmg:…` 生成 manifest。
+4. `sign` 生成 `.sig`；上传制品、`latest.json`、`latest.json.sig`。
+5. 客户端检查/下载/校验；安装 adapter 仍需单独实现并做代码签名。
+
+## 5. 当前状态
+
+| 能力 | 状态 |
+| --- | --- |
+| Electron Linux unpacked 包 | ✅ 已生成 |
+| dmg/AppImage/deb | ❌ 未做 |
+| macOS Developer ID 签名 | ❌ 无证书，未执行 |
+| Apple notarization | ❌ 无账号，未执行 |
+| OTA 签名 manifest 检查 | ✅ 本地 fixture 验证 |
+| OTA 下载 + size/sha256 | ✅ 本地 fixture 验证 |
+| OTA 自动安装/回滚 | ❌ P1 |
+| 生产密钥轮换 | ❌ 当前是 DEV key |
+
+## 6. 安全边界
+
+- 不把私钥、证书、notarytool 密码写入仓库、日志或截图。
+- 客户端只内置公钥；不从网络拉公钥。
+- `allowInsecure` 只允许本地 fixture，生产必须 https。
+- 安装 adapter 必须校验代码签名/公证，不能只信 manifest 的 sha256。

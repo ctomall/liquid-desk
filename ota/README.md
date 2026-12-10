@@ -13,7 +13,7 @@
 | 下载并校验 size/sha256 | ✅ | `ota/src/client.mjs downloadArtifact` |
 | 篡改 manifest / 错误公钥 / 4×4 之类伪造 | ✅ 拒绝 | `node --test ota/test/ota.test.mjs`（6/6 PASS） |
 | GitHub Release 自动发布 | 🟡 模板 | `.github/workflows/release-ota.yml`，待 app 构建接入 |
-| 自动安装/替换 app | ⏳ P1 | 需要 Electron adapter + 代码签名/公证 |
+| 自动安装/替换 app | ⏳ P1 | **检查/下载/签名校验已接 Electron update-manager**；替换 app 仍需安装 adapter + 代码签名/公证 |
 | GitHub 仓库创建/推送 | ⏸ 待人工授权 | 见 §6 |
 
 ## 2. 更新源与文件

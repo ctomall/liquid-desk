@@ -5,6 +5,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createWindowMachine } from './window-runtime.mjs';
 import { resolveGlassTier } from './generated/window-fsm.mjs';
+import { createUpdateManager } from './update-manager.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '..', '..', '..');
@@ -25,6 +26,7 @@ const glass = resolveGlassTier({
 
 const machine = createWindowMachine();
 let win = null;
+let updates = null;
 
 function state() {
   return {
@@ -88,9 +90,20 @@ async function createWindow() {
     app.quit();
   });
   await win.loadURL(CONSOLE_URL);
+  updates = createUpdateManager({
+    send: (next) => { if (win && !win.isDestroyed() && !win.webContents.isLoading()) win.webContents.send('update:state', next); },
+    currentVersion: process.env.CURRENT_VERSION ?? app.getVersion(),
+    publicKeyPath: process.env.OTA_PUBLIC_KEY_PATH ?? join(ROOT, 'ota', 'keys', 'ota-public.pem'),
+    feedUrl: process.env.OTA_FEED_URL ?? 'https://github.com/ctomall/liquid-desk/releases/latest/download/latest.json',
+    allowInsecure: process.env.OTA_ALLOW_INSECURE === '1',
+    tempDir: join(app.getPath('temp'), 'liquid-desk-updates'),
+  });
 }
 
 ipcMain.handle('window:get-state', () => state());
+ipcMain.handle('update:check', () => updates.check());
+ipcMain.handle('update:download', () => updates.download());
+ipcMain.handle('update:get-state', () => updates.getState());
 ipcMain.on('window:action', (_event, action) => {
   if (!win || win.isDestroyed()) return;
   if (action === 'close') {

@@ -1,0 +1,9 @@
+{
+  "name": "liquid-desk",
+  "productName": "LiquidDesk",
+  "version": "0.2.1",
+  "private": true,
+  "description": "LiquidDesk desktop shell for the identity console",
+  "main": "src/main.mjs",
+  "author": "ctomall"
+}
