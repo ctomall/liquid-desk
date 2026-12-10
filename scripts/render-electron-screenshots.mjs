@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { bootstrapCompany, createDatabase, resetSchema } from '../services/identity/src/db.mjs';
 import { startServer } from '../services/identity/src/http.mjs';
 import { seedIdentityDemo } from './lib/identity-demo.mjs';
+import { buildDesktopUpdateZip } from './lib/desktop-update-fixture.mjs';
 import { hashFile, signManifest, validateManifest } from '../ota/src/verify.mjs';
 
 const require = createRequire('/home/pro/.dsh-src/profiles/web/');
@@ -16,7 +17,7 @@ const OUT = '/storage/artifacts/pro/identity-electron-20261210';
 const SCREENS = join(OUT, 'screens');
 const DB = 'liquid_desk_identity_test';
 const FEED = '/storage/artifacts/pro/identity-electron-update-20261210/feed';
-const FEED_ARTIFACT = 'liquid-desk-0.2.2.AppImage';
+
 
 async function main() {
   await mkdir(SCREENS, { recursive: true });
@@ -39,15 +40,16 @@ async function main() {
     server = started.server;
     await seedIdentityDemo(started.url);
     await mkdir(FEED, { recursive: true });
-    const artifactPath = join(FEED, FEED_ARTIFACT);
-    await writeFile(artifactPath, Buffer.concat([Buffer.from('LIQUIDDESK_DEV_OTA_FIXTURE\n'), Buffer.alloc(4096, 7)]));
+    const updateFixture = await buildDesktopUpdateZip({ outDir: FEED, version: '0.2.2' });
+    const artifactPath = updateFixture.zipPath;
+    const artifactName = artifactPath.split('/').pop();
     const artifactInfo = await stat(artifactPath);
     const sha256 = await hashFile(artifactPath);
     feedServer = createServer(async (req, res) => {
       const pathName = new URL(req.url, 'http://localhost').pathname;
       const file = pathName === '/latest.json' ? join(FEED, 'latest.json')
         : pathName === '/latest.json.sig' ? join(FEED, 'latest.json.sig')
-        : pathName === `/${FEED_ARTIFACT}` ? artifactPath : null;
+        : pathName === `/${artifactName}` ? artifactPath : null;
       if (!file) { res.writeHead(404); res.end('not found'); return; }
       try {
         const body = await readFile(file);
@@ -64,7 +66,7 @@ async function main() {
       channel: 'stable',
       version: '0.2.2',
       publishedAt: new Date().toISOString(),
-      artifacts: [{ platform: 'linux', arch: 'x64', kind: 'AppImage', url: `http://127.0.0.1:${feedPort}/${FEED_ARTIFACT}`, size: artifactInfo.size, sha256 }],
+      artifacts: [{ platform: 'linux', arch: 'x64', kind: 'zip', url: `http://127.0.0.1:${feedPort}/${artifactName}`, size: artifactInfo.size, sha256 }],
     };
     validateManifest(manifest, { allowedHosts: [`127.0.0.1:${feedPort}`], allowInsecure: true });
     const manifestPath = join(FEED, 'latest.json');
@@ -100,15 +102,29 @@ async function main() {
     await page.click('#update-button');
     await page.waitForFunction(() => document.querySelector('#modal-title')?.textContent === '软件更新');
     await page.waitForSelector('#download-update');
+    const screenshots = [];
     const updateAvailablePath = join(SCREENS, 'electron-update-available.png');
     await page.screenshot({ path: updateAvailablePath });
+    screenshots.push(updateAvailablePath);
     await page.click('#download-update');
     await page.waitForFunction(() => document.body.innerText.includes('已下载并校验'));
     const updateVerifiedPath = join(SCREENS, 'electron-update-verified.png');
     await page.screenshot({ path: updateVerifiedPath });
+    screenshots.push(updateVerifiedPath);
+    const verifiedState = await page.evaluate(() => window.desktop.getUpdateState());
+    if (verifiedState.status !== 'verified') throw new Error(`OTA 状态不是 verified: ${verifiedState.status}`);
+    if (verifiedState.downloaded.sha256 !== sha256) throw new Error('OTA 下载 sha256 不匹配');
+    await page.click('#stage-update');
+    await page.waitForFunction(() => document.body.innerText.includes('已暂存，重启应用后安装'), { timeout: 8000 }).catch(async (error) => {
+      console.error('STAGE_BODY', await page.locator('#update-body').innerText());
+      console.error('STAGE_STATE', JSON.stringify(await page.evaluate(() => window.desktop.getUpdateState())));
+      throw error;
+    });
+    const updateStagedPath = join(SCREENS, 'electron-update-staged.png');
+    await page.screenshot({ path: updateStagedPath });
+    screenshots.push(updateStagedPath);
     const updateState = await page.evaluate(() => window.desktop.getUpdateState());
-    if (updateState.status !== 'verified') throw new Error(`OTA 状态不是 verified: ${updateState.status}`);
-    if (updateState.downloaded.sha256 !== sha256) throw new Error('OTA 下载 sha256 不匹配');
+    if (updateState.status !== 'staged') throw new Error(`OTA 状态不是 staged: ${updateState.status}`);
     await page.click('#close-update');
     const desktopCheck = await page.evaluate(async () => ({
       desktop: document.documentElement.dataset.desktop,
@@ -117,7 +133,6 @@ async function main() {
       viewport: { width: innerWidth, height: innerHeight },
       font: getComputedStyle(document.body).fontFamily,
     }));
-    const screenshots = [updateAvailablePath, updateVerifiedPath];
     for (const [name, pageName] of [['electron-overview', null], ['electron-users', 'users'], ['electron-roles', 'roles'], ['electron-org', 'org']]) {
       if (pageName) await page.click(`[data-page="${pageName}"]`);
       await page.waitForTimeout(400);
@@ -126,7 +141,7 @@ async function main() {
       screenshots.push(path);
     }
     await writeFile(join(OUT, 'README.md'), `# Electron 窗口实拍\n\n- Electron 45.7.0 / Xvfb / Playwright _electron\n- 窗口：1440×900，frame=false，titleBar 自绘，window-fsm 状态 \`ready\`
-- 说明：Xvfb 无窗口管理器，maximize 未做视觉验收；FSM 的 close/hide/show 由 4 条单测覆盖\n- Console URL：${started.url}/console/\n- Glass tier：${desktopCheck.state.glassTier}（${desktopCheck.state.glassReason}）\n- 视口：${desktopCheck.viewport.width}×${desktopCheck.viewport.height}\n- 字体：${desktopCheck.font}\n- 页面错误：${errors.length ? errors.join(' | ') : '无'}\n- OTA：0.2.1 → 0.2.2 本地签名 fixture，下载后 sha256 校验通过（仅验证链路，不是生产发布）\n- 截图：\n${screenshots.map((path) => `  - ${path}`).join('\n')}\n`, 'utf8');
+- 说明：Xvfb 无窗口管理器，maximize 未做视觉验收；FSM 的 close/hide/show 由 4 条单测覆盖\n- Console URL：${started.url}/console/\n- Glass tier：${desktopCheck.state.glassTier}（${desktopCheck.state.glassReason}）\n- 视口：${desktopCheck.viewport.width}×${desktopCheck.viewport.height}\n- 字体：${desktopCheck.font}\n- 页面错误：${errors.length ? errors.join(' | ') : '无'}\n- OTA：0.2.1 → 0.2.2 本地签名 fixture，zip/app.asar 下载、sha256 校验、staged 暂存通过（仅验证 adapter，不是生产发布）\n- 截图：\n${screenshots.map((path) => `  - ${path}`).join('\n')}\n`, 'utf8');
     console.log(JSON.stringify({ ok: true, desktopCheck, updateState, errors, screenshots }, null, 2));
   } finally {
     if (electronApp) await electronApp.close().catch(() => {});

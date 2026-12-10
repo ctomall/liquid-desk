@@ -2,7 +2,8 @@
 // 不负责替换 app（安装器/平台签名仍未实现）；状态广播给 renderer。
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { checkForUpdate, downloadArtifact } from '../../../ota/src/client.mjs';
+import { checkForUpdate, downloadArtifact } from './ota/client.mjs';
+import { stageUpdate } from './install-adapter.mjs';
 
 function serialize(result) {
   return {
@@ -17,7 +18,7 @@ function serialize(result) {
   };
 }
 
-export function createUpdateManager({ send, currentVersion, publicKeyPath, feedUrl, allowInsecure = false, tempDir }) {
+export function createUpdateManager({ send, currentVersion, publicKeyPath, feedUrl, allowInsecure = false, tempDir, userData }) {
   let state = { status: 'idle', currentVersion };
   let lastArtifact = null;
   const emit = () => { try { send?.(state); } catch { /* window may be destroyed */ } };
@@ -68,5 +69,22 @@ export function createUpdateManager({ send, currentVersion, publicKeyPath, feedU
     }
   }
 
-  return { check, download, getState: () => state };
+  async function stage() {
+    if (!state.downloaded) throw new Error('没有已下载的更新');
+    if (!state.result?.version) throw new Error('没有可暂存版本');
+    state = { ...state, status: 'staging', currentVersion };
+    emit();
+    try {
+      const staged = await stageUpdate({ downloaded: state.downloaded, version: state.result.version, userData });
+      state = { ...state, status: 'staged', currentVersion, staged };
+      emit();
+      return staged;
+    } catch (error) {
+      state = { ...state, status: 'error', currentVersion, error: { code: error.code ?? 'OTA_ERROR', message: error.message } };
+      emit();
+      throw error;
+    }
+  }
+
+  return { check, download, stage, getState: () => state };
 }

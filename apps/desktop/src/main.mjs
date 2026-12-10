@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { createWindowMachine } from './window-runtime.mjs';
 import { resolveGlassTier } from './generated/window-fsm.mjs';
 import { createUpdateManager } from './update-manager.mjs';
+import { applyPending } from './install-adapter.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '..', '..', '..');
@@ -36,6 +37,7 @@ function state() {
     glassTier: glass.tier,
     glassReason: glass.reason,
     maximized: Boolean(win && !win.isDestroyed() && win.isMaximized()),
+    version: process.env.CURRENT_VERSION ?? app.getVersion(),
   };
 }
 
@@ -97,6 +99,7 @@ async function createWindow() {
     feedUrl: process.env.OTA_FEED_URL ?? 'https://github.com/ctomall/liquid-desk/releases/latest/download/latest.json',
     allowInsecure: process.env.OTA_ALLOW_INSECURE === '1',
     tempDir: join(app.getPath('temp'), 'liquid-desk-updates'),
+    userData: app.getPath('userData'),
   });
 }
 
@@ -104,6 +107,8 @@ ipcMain.handle('window:get-state', () => state());
 ipcMain.handle('update:check', () => updates.check());
 ipcMain.handle('update:download', () => updates.download());
 ipcMain.handle('update:get-state', () => updates.getState());
+ipcMain.handle('update:stage', () => updates.stage());
+ipcMain.on('app:restart', () => { app.relaunch(); app.exit(0); });
 ipcMain.on('window:action', (_event, action) => {
   if (!win || win.isDestroyed()) return;
   if (action === 'close') {
@@ -120,7 +125,20 @@ ipcMain.on('window:action', (_event, action) => {
   }
 });
 
-app.whenReady().then(createWindow).catch((error) => {
+app.whenReady().then(async () => {
+  try {
+    const applied = await applyPending({ userData: app.getPath('userData'), resourcesPath: process.resourcesPath, isPackaged: app.isPackaged });
+    if (applied.status === 'applied') {
+      console.log(`applied pending update ${applied.version}; relaunching`);
+      app.relaunch();
+      app.exit(0);
+      return;
+    }
+  } catch (error) {
+    console.error('pending update apply failed', error);
+  }
+  await createWindow();
+}).catch((error) => {
   console.error(error);
   app.exit(1);
 });

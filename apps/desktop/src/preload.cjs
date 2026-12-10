@@ -8,6 +8,8 @@ contextBridge.exposeInMainWorld('desktop', {
   checkUpdate: () => ipcRenderer.invoke('update:check'),
   downloadUpdate: () => ipcRenderer.invoke('update:download'),
   getUpdateState: () => ipcRenderer.invoke('update:get-state'),
+  stageUpdate: () => ipcRenderer.invoke('update:stage'),
+  restart: () => ipcRenderer.send('app:restart'),
   onState: (callback) => {
     const handler = (_event, next) => callback(next);
     ipcRenderer.on('window:state', handler);

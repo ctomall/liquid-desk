@@ -26,7 +26,7 @@
 ## 一条命令验证契约
 
 ```bash
-npm run gate   # tokens:check + 契约门禁 + 模块校验 + identity 12/12 + desktop 4/4 + stitch 7/7
+npm run gate   # tokens:check + 契约门禁 + 模块校验 + identity 12/12 + desktop 6/6 + stitch 7/7
 ```
 
 契约层已实际运行通过（证据：[`evidence/contracts-validation.txt`](evidence/contracts-validation.txt)）。stitch 尚未交付，`check-stitch-handoff.mjs` 默认运行失败是预期状态，不是缺陷。

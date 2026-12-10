@@ -585,8 +585,20 @@ function showUpdateDialog(result) {
     try {
       const downloaded = await window.desktop.downloadUpdate();
       $('#update-status-value').textContent = '已验证';
-      $('#update-body').innerHTML = `<div class="pill success">已下载并校验</div><div class="audit-detail" style="margin-top:var(--ld-space-s3)">${esc(downloaded.path)}\n${downloaded.size} bytes\nsha256 ${esc(downloaded.sha256)}</div>`;
+      $('#update-body').innerHTML = `<div class="pill success">已下载并校验</div><div class="audit-detail" style="margin-top:var(--ld-space-s3)">${esc(downloaded.path)}\n${downloaded.size} bytes\nsha256 ${esc(downloaded.sha256)}</div><button id="stage-update" class="btn primary" style="margin-top:var(--ld-space-s3)">暂存更新</button>`;
       button.remove();
+      $('#stage-update').addEventListener('click', async () => {
+        const stage = $('#stage-update'); stage.disabled = true; stage.textContent = '暂存中…';
+        try {
+          const staged = await window.desktop.stageUpdate();
+          $('#update-status-value').textContent = '已暂存';
+          $('#update-body').innerHTML = `<div class="pill success">已暂存，重启应用后安装</div><div class="audit-detail" style="margin-top:var(--ld-space-s3)">v${esc(staged.version)}\n${esc(staged.asar)}</div><button id="restart-update" class="btn primary" style="margin-top:var(--ld-space-s3)">重启并安装</button>`;
+          $('#restart-update').addEventListener('click', () => window.desktop.restart());
+        } catch (error) {
+          $('#update-body').innerHTML = `<div class="pill danger">${esc(error.message)}</div>`;
+          stage.disabled = false; stage.textContent = '重试暂存';
+        }
+      });
     } catch (error) {
       $('#update-body').innerHTML = `<div class="pill danger">${esc(error.message)}</div>`;
       button.disabled = false;
@@ -602,7 +614,7 @@ if (window.desktop) {
   const note = $('.titlebar-note');
   const applyWindowState = (next) => {
     document.documentElement.dataset.windowStatus = next.status;
-    if (note) note.textContent = `Electron · ${next.glassTier} · ${next.status}`;
+    if (note) note.textContent = `Electron · ${next.glassTier} · ${next.status} · v${next.version}`;
   };
   window.desktop.onState(applyWindowState);
   window.desktop.getState().then(applyWindowState).catch(() => {});
