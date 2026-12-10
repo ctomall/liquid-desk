@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { bootstrapCompany, openDatabase } from '../src/db.mjs';
+import { bootstrapCompany, createDatabase, resetSchema } from '../src/db.mjs';
 import { startServer } from '../src/http.mjs';
 
 async function request(base, method, path, token, body, headers = {}) {
@@ -19,8 +19,9 @@ async function request(base, method, path, token, body, headers = {}) {
 }
 
 async function setup({ platformAdmin = false } = {}) {
-  const db = openDatabase(':memory:');
-  const boot = bootstrapCompany(db, {
+  const db = createDatabase({ database: 'liquid_desk_identity_test' });
+  await resetSchema(db);
+  const boot = await bootstrapCompany(db, {
     name: 'Acme',
     slug: 'acme',
     ownerEmail: 'owner@acme.test',
@@ -37,7 +38,7 @@ async function setup({ platformAdmin = false } = {}) {
   assert.equal(login.status, 200);
   const close = async () => {
     await new Promise((resolve) => server.close(resolve));
-    db.close();
+    await db.close();
   };
   return { db, server, url, token: login.body.token, companyId: boot.company.id, userId: boot.userId, close };
 }
@@ -235,7 +236,7 @@ test('audit log records mutations; password hash is not plaintext', async (t) =>
   assert.equal(raw.includes('AuditPass!123'), false);
   assert.equal(raw.includes('password_hash'), false);
 
-  const row = app.db.prepare('SELECT password_hash FROM users WHERE email = ?').get('audit@acme.test');
+  const row = await app.db.get('SELECT password_hash FROM users WHERE email = ?', ['audit@acme.test']);
   assert.ok(row.password_hash.startsWith('scrypt$'));
   assert.equal(row.password_hash.includes('AuditPass!123'), false);
 });
@@ -247,7 +248,7 @@ test('session expiry and platform company creation', async (t) => {
     name: 'Gamma', slug: 'gamma', ownerEmail: 'owner@gamma.test', ownerPassword: 'GammaPass!123',
   });
   assert.equal(created.status, 201);
-  app.db.prepare('UPDATE sessions SET expires_at = ?').run('2000-01-01T00:00:00.000Z');
+  await app.db.run('UPDATE sessions SET expires_at = ?', ['2000-01-01T00:00:00.000Z']);
   const expired = await request(app.url, 'GET', '/api/auth/me', app.token);
   assert.equal(expired.status, 401);
   assert.equal(expired.body.error.code, 'AUTH_EXPIRED');

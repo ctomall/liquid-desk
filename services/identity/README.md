@@ -1,26 +1,30 @@
 # Identity & Access 内核
 
 > 多租户身份/组织/权限内核：公司、部门、岗位、用户、角色、权限、会话、审计。
-> **无 npm 依赖**：Node 24 内置 `node:sqlite` + `node:http` + `node:crypto`。它不是 UI；页面由 stitch 出图，API 由这里提供。
+> **PostgreSQL 18 + pg 8.23.1**（无 ORM）+ `node:http` + `node:crypto`。它不是 UI；页面由 stitch 出图，API 由这里提供。
 
 ## 1. 快速开始
 
 ```bash
-# 初始化 demo 公司 + owner（写入 services/identity/data/identity.sqlite）
+# 先建库（本机 peer 认证；测试库必须 _test 结尾）
+sudo -u postgres createdb -O pro liquid_desk_identity
+sudo -u postgres createdb -O pro liquid_desk_identity_test
+
+# 初始化 demo 公司 + owner（默认库 liquid_desk_identity）
 node services/identity/src/cli.mjs seed --company "Demo" --slug demo \
   --email owner@demo.test --password 'ChangeMe!123'
 
 # 启动 HTTP 内核
-node services/identity/src/cli.mjs serve --port 4310
+node services/identity/src/cli.mjs serve --port 4310 --db liquid_desk_identity
 
 # 健康检查
 curl http://127.0.0.1:4310/api/health
 
 # 测试
-node --test services/identity/test/identity.test.mjs   # 10/10
+node --test services/identity/test/identity.test.mjs   # 默认连接 liquid_desk_identity_test（socket/peer）
 ```
 
-Demo 密码仅本机验证；生产必须换密码/密钥，并加 TLS、限流、CORS 白名单、邮件邀请、MFA。
+Demo 密码仅本机验证；生产必须换密码/密钥，并加 TLS、限流、CORS 白名单、邮件邀请、MFA。非本机 peer 环境用 `DATABASE_URL=<postgres-connection-string>` 或 `PGHOST/PGUSER/PGDATABASE`。
 
 ## 2. 数据模型
 

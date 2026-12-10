@@ -60,7 +60,7 @@ function sendError(res, error) {
     send(res, error.status, { error: { code: error.code, message: error.message, ...(error.details ? { details: error.details } : {}) } });
     return;
   }
-  if (error?.code === 'ERR_SQLITE_ERROR' || /UNIQUE constraint failed|FOREIGN KEY constraint failed/i.test(String(error?.message))) {
+  if (['23505', '23503', '23514'].includes(error?.code) || /duplicate key|violates foreign key|violates check constraint/i.test(String(error?.message))) {
     send(res, 409, { error: { code: 'CONFLICT', message: '资源冲突：唯一键或外键约束不满足' } });
     return;
   }
@@ -102,35 +102,35 @@ const routes = [
   { method: 'POST', re: /^\/api\/auth\/logout$/, handler: ({ db, auth, meta }) => logout(db, auth, meta) },
   { method: 'GET', re: /^\/api\/auth\/me$/, handler: ({ auth, db }) => me(db, auth) },
   { method: 'GET', re: /^\/api\/companies$/, handler: ({ auth, db }) => listCompanies(db, auth) },
-  { method: 'POST', re: /^\/api\/companies$/, handler: ({ auth, db, body, meta }) => created(createCompany(db, auth, body, meta)) },
+  { method: 'POST', re: /^\/api\/companies$/, handler: async ({ auth, db, body, meta }) => created(await createCompany(db, auth, body, meta)) },
   { method: 'GET', re: /^\/api\/company$/, handler: ({ db, auth, companyId }) => getCompany(db, auth, companyId) },
   { method: 'PATCH', re: /^\/api\/company$/, handler: ({ db, auth, companyId, body, meta }) => updateCompany(db, auth, companyId, body, meta) },
 
   { method: 'GET', re: /^\/api\/users$/, handler: ({ db, auth, query }) => listUsers(db, auth, query) },
-  { method: 'POST', re: /^\/api\/users$/, handler: ({ db, auth, companyId, body, meta }) => created(createUser(db, auth, companyId, body, meta)) },
+  { method: 'POST', re: /^\/api\/users$/, handler: async ({ db, auth, companyId, body, meta }) => created(await createUser(db, auth, companyId, body, meta)) },
   { method: 'GET', re: /^\/api\/users\/([^/]+)$/, handler: ({ db, auth, params }) => getUser(db, auth, params[0]) },
   { method: 'PATCH', re: /^\/api\/users\/([^/]+)$/, handler: ({ db, auth, companyId, params, body, meta }) => updateUser(db, auth, companyId, params[0], body, meta) },
   { method: 'DELETE', re: /^\/api\/users\/([^/]+)$/, handler: ({ db, auth, companyId, params, meta }) => deleteUser(db, auth, companyId, params[0], meta) },
   { method: 'POST', re: /^\/api\/users\/([^/]+)\/disable$/, handler: ({ db, auth, companyId, params, meta }) => disableUser(db, auth, companyId, params[0], meta) },
-  { method: 'POST', re: /^\/api\/users\/([^/]+)\/roles$/, handler: ({ db, auth, companyId, params, body, meta }) => created(assignRole(db, auth, companyId, params[0], body, meta)) },
+  { method: 'POST', re: /^\/api\/users\/([^/]+)\/roles$/, handler: async ({ db, auth, companyId, params, body, meta }) => created(await assignRole(db, auth, companyId, params[0], body, meta)) },
   { method: 'DELETE', re: /^\/api\/users\/([^/]+)\/roles\/([^/]+)$/, handler: ({ db, auth, companyId, params, meta }) => removeRole(db, auth, companyId, params[0], params[1], meta) },
-  { method: 'POST', re: /^\/api\/users\/([^/]+)\/positions$/, handler: ({ db, auth, companyId, params, body, meta }) => created(assignPosition(db, auth, companyId, params[0], body, meta)) },
+  { method: 'POST', re: /^\/api\/users\/([^/]+)\/positions$/, handler: async ({ db, auth, companyId, params, body, meta }) => created(await assignPosition(db, auth, companyId, params[0], body, meta)) },
 
   { method: 'GET', re: /^\/api\/roles$/, handler: ({ db, auth }) => listRoles(db, auth) },
-  { method: 'POST', re: /^\/api\/roles$/, handler: ({ db, auth, body, meta }) => created(createRole(db, auth, body, meta)) },
+  { method: 'POST', re: /^\/api\/roles$/, handler: async ({ db, auth, body, meta }) => created(await createRole(db, auth, body, meta)) },
   { method: 'GET', re: /^\/api\/roles\/([^/]+)$/, handler: ({ db, auth, params }) => getRole(db, auth, params[0]) },
   { method: 'PATCH', re: /^\/api\/roles\/([^/]+)$/, handler: ({ db, auth, params, body, meta }) => updateRole(db, auth, params[0], body, meta) },
   { method: 'PUT', re: /^\/api\/roles\/([^/]+)\/permissions$/, handler: ({ db, auth, params, body, meta }) => setRolePermissions(db, auth, params[0], body, meta) },
   { method: 'DELETE', re: /^\/api\/roles\/([^/]+)$/, handler: ({ db, auth, params, meta }) => deleteRole(db, auth, params[0], meta) },
 
   { method: 'GET', re: /^\/api\/departments$/, handler: ({ db, auth }) => listDepartments(db, auth) },
-  { method: 'POST', re: /^\/api\/departments$/, handler: ({ db, auth, companyId, body, meta }) => created(createDepartment(db, auth, companyId, body, meta)) },
+  { method: 'POST', re: /^\/api\/departments$/, handler: async ({ db, auth, companyId, body, meta }) => created(await createDepartment(db, auth, companyId, body, meta)) },
   { method: 'PATCH', re: /^\/api\/departments\/([^/]+)$/, handler: ({ db, auth, companyId, params, body, meta }) => updateDepartment(db, auth, companyId, params[0], body, meta) },
   { method: 'POST', re: /^\/api\/departments\/([^/]+)\/move$/, handler: ({ db, auth, companyId, params, body, meta }) => moveDepartment(db, auth, companyId, params[0], body, meta) },
   { method: 'DELETE', re: /^\/api\/departments\/([^/]+)$/, handler: ({ db, auth, companyId, params, meta }) => deleteDepartment(db, auth, companyId, params[0], meta) },
 
   { method: 'GET', re: /^\/api\/positions$/, handler: ({ db, auth, query }) => listPositions(db, auth, query) },
-  { method: 'POST', re: /^\/api\/positions$/, handler: ({ db, auth, companyId, body, meta }) => created(createPosition(db, auth, companyId, body, meta)) },
+  { method: 'POST', re: /^\/api\/positions$/, handler: async ({ db, auth, companyId, body, meta }) => created(await createPosition(db, auth, companyId, body, meta)) },
   { method: 'PATCH', re: /^\/api\/positions\/([^/]+)$/, handler: ({ db, auth, companyId, params, body, meta }) => updatePosition(db, auth, companyId, params[0], body, meta) },
   { method: 'DELETE', re: /^\/api\/positions\/([^/]+)$/, handler: ({ db, auth, companyId, params, meta }) => deletePosition(db, auth, companyId, params[0], meta) },
 
@@ -141,10 +141,10 @@ const routes = [
   { method: 'GET', re: /^\/api\/audit$/, handler: ({ db, auth, query }) => listAudit(db, auth, query) },
 ];
 
-function resolveCompany(db, auth, header) {
+async function resolveCompany(db, auth, header) {
   if (!header) return auth.companyId;
   if (!auth.platformAdmin) throw new IdentityError(403, 'FORBIDDEN', '只有平台管理员可以切换公司');
-  const row = db.prepare('SELECT id FROM companies WHERE id = ?').get(String(header));
+  const row = await db.get('SELECT id FROM companies WHERE id = ?', [String(header)]);
   if (!row) throw new IdentityError(404, 'COMPANY_NOT_FOUND', '目标公司不存在');
   return row.id;
 }
@@ -165,9 +165,9 @@ export function createApp(db) {
       let companyId = null;
       if (!route.public) {
         const token = authToken(req);
-        auth = getSession(db, token);
+        auth = await getSession(db, token);
         const headerCompany = req.headers['x-company-id'];
-        companyId = resolveCompany(db, auth, Array.isArray(headerCompany) ? headerCompany[0] : headerCompany);
+        companyId = await resolveCompany(db, auth, Array.isArray(headerCompany) ? headerCompany[0] : headerCompany);
         auth = { ...auth, companyId };
       }
       const result = await route.handler({

@@ -21,5 +21,8 @@
     "identity:test": "node --test services/identity/test/identity.test.mjs",
     "identity:seed": "node services/identity/src/cli.mjs seed",
     "identity:serve": "node services/identity/src/cli.mjs serve"
+  },
+  "dependencies": {
+    "pg": "8.23.1"
   }
 }
