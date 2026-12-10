@@ -3,6 +3,8 @@
 // 本文件只做协议/路由/错误映射；权限与数据规则在 core.mjs。
 
 import { createServer } from 'node:http';
+import { readFile, stat } from 'node:fs/promises';
+import { extname, join, resolve, sep } from 'node:path';
 import {
   IdentityError,
   assignPosition,
@@ -44,6 +46,14 @@ import {
 } from './core.mjs';
 
 const MAX_BODY = 1024 * 1024;
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+};
 
 function send(res, status, body) {
   const payload = body === undefined ? '' : JSON.stringify(body);
@@ -149,12 +159,52 @@ async function resolveCompany(db, auth, header) {
   return row.id;
 }
 
-export function createApp(db) {
+async function serveStatic(req, res, url, options) {
+  if (!options?.staticDir || !['GET', 'HEAD'].includes(req.method)) return false;
+  if (url.pathname === '/') {
+    res.writeHead(302, { location: '/console/' });
+    res.end();
+    return true;
+  }
+  if (url.pathname === '/console' || url.pathname === '/console/') {
+    const file = join(options.staticDir, 'index.html');
+    try {
+      const body = await readFile(file);
+      res.writeHead(200, { 'content-type': MIME['.html'], 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' });
+      res.end(req.method === 'HEAD' ? undefined : body);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  if (!url.pathname.startsWith('/console/')) return false;
+  let file;
+  if (url.pathname === '/console/tokens.css' && options.tokensCss) {
+    file = options.tokensCss;
+  } else {
+    const rel = url.pathname.slice('/console/'.length);
+    file = resolve(options.staticDir, rel);
+    if (!file.startsWith(`${resolve(options.staticDir)}${sep}`)) return false;
+  }
+  try {
+    const info = await stat(file);
+    if (!info.isFile()) return false;
+    const body = await readFile(file);
+    res.writeHead(200, { 'content-type': MIME[extname(file)] ?? 'application/octet-stream', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' });
+    res.end(req.method === 'HEAD' ? undefined : body);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function createApp(db, options = {}) {
   return createServer(async (req, res) => {
     try {
       const url = new URL(req.url ?? '/', 'http://localhost');
       const route = routes.find((candidate) => candidate.method === req.method && candidate.re.test(url.pathname));
       if (!route) {
+        if (await serveStatic(req, res, url, options)) return;
         send(res, 404, { error: { code: 'NOT_FOUND', message: '路由不存在' } });
         return;
       }
@@ -189,8 +239,8 @@ export function createApp(db) {
   });
 }
 
-export function startServer(db, { port = 4310, host = '127.0.0.1' } = {}) {
-  const server = createApp(db);
+export function startServer(db, { port = 4310, host = '127.0.0.1', ...options } = {}) {
+  const server = createApp(db, options);
   return new Promise((resolve, reject) => {
     server.once('error', reject);
     server.listen(port, host, () => {

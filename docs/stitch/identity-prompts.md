@@ -1,7 +1,7 @@
 # Identity & Access — stitch 页面提示词
 
 > 流程：本文件给 stitch 出图；图回来后按 [`docs/identity/system-design.md`](../identity/system-design.md) 的字段/权限映射实现。
-> **stitch 只出图，不写代码；本文不声称图已生成。** 当前视觉交付为 **PENDING**。
+> **stitch 只出图，不写代码；本文不声称图已生成。** Stitch 图仍为 **PENDING**；现有参考实现见 [`apps/identity-console/README.md`](../../apps/identity-console/README.md)，截图在 `/storage/artifacts/pro/identity-console-20261210/screens/`。
 > 视觉源：`contracts/tokens.json`（v0.2.0，contractVersion 2）；组件：`contracts/ui-contract.ts`。
 
 ## 0. 共同约束（每个 prompt 都带）

@@ -19,7 +19,8 @@ node --version                 # 必须 >= 22.18
 npm run gate                   # 契约门禁 + 模块校验 + stitch 自检
 npm run ota:test               # OTA 7/7
 npm run modules:validate       # 模块框架 + 11 变异
-npm run identity:test          # 身份/权限内核 10/10
+npm run identity:test          # 身份/权限内核 11/11
+npm run identity:screenshots   # 参考控制台 10 张截图（需要 Chromium）
 node scripts/create-module.mjs --self-test  # 模块生成器
 node ota/src/cli.mjs --help    # OTA 命令
 ```
@@ -46,6 +47,8 @@ scripts/              token 生成、契约门禁、stitch 验收
 apps/desktop/.../generated/  tokens.css/ts/native（应用侧生成物）
 modules/               模块 manifest + 示例 + _template 脚手架
 services/identity/     公司/用户/角色/部门/岗位/权限内核（PostgreSQL）
+apps/identity-console/  参考控制台（真实 pg API；7 页 + 详情 + 暗色）
+scripts/render-identity-screenshots.mjs  Chromium 实拍截图
 docs/                 文档入口、brief、评审、stitch、开发/质量
 ota/                  manifest/签名/客户端/CLI/测试/release 模板
 evidence/             已执行命令输出

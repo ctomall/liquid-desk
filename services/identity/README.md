@@ -16,6 +16,7 @@ node services/identity/src/cli.mjs seed --company "Demo" --slug demo \
 
 # 启动 HTTP 内核
 node services/identity/src/cli.mjs serve --port 4310 --db liquid_desk_identity
+# 控制台：http://127.0.0.1:4310/console/
 
 # 健康检查
 curl http://127.0.0.1:4310/api/health

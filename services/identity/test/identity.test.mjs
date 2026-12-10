@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { join } from 'node:path';
 import test from 'node:test';
 
 import { bootstrapCompany, createDatabase, resetSchema } from '../src/db.mjs';
@@ -29,7 +30,11 @@ async function setup({ platformAdmin = false } = {}) {
     ownerName: 'Acme Owner',
     platformAdmin,
   });
-  const { server, url } = await startServer(db, { port: 0 });
+  const { server, url } = await startServer(db, {
+    port: 0,
+    staticDir: join(process.cwd(), 'apps', 'identity-console'),
+    tokensCss: join(process.cwd(), 'apps', 'desktop', 'src', 'layers', 'contracts', 'generated', 'tokens.css'),
+  });
   const login = await request(url, 'POST', '/api/auth/login', null, {
     companySlug: 'acme',
     email: 'owner@acme.test',
@@ -317,4 +322,21 @@ test('session revoke and user disable are executable', async (t) => {
   assert.equal(disabled.status, 200);
   const disabledMe = await request(app.url, 'GET', '/api/auth/me', victimLogin.body.token);
   assert.equal(disabledMe.status, 401);
+});
+
+
+test('console static assets are same-origin and path-safe', async (t) => {
+  const app = await setup();
+  t.after(app.close);
+  const html = await fetch(`${app.url}/console/`);
+  assert.equal(html.status, 200);
+  assert.match(await html.text(), /身份与权限/);
+  const appjs = await fetch(`${app.url}/console/app.js`);
+  assert.equal(appjs.status, 200);
+  const css = await fetch(`${app.url}/console/styles.css`);
+  assert.equal(css.status, 200);
+  const tokens = await fetch(`${app.url}/console/tokens.css`);
+  assert.equal(tokens.status, 200);
+  const traversal = await fetch(`${app.url}/console/%2e%2e/package.json`);
+  assert.equal(traversal.status, 404);
 });

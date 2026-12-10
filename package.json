@@ -20,7 +20,8 @@
     "modules:selftest": "node --no-warnings scripts/validate-modules.mjs --self-test && node --no-warnings scripts/create-module.mjs --self-test",
     "identity:test": "node --test services/identity/test/identity.test.mjs",
     "identity:seed": "node services/identity/src/cli.mjs seed",
-    "identity:serve": "node services/identity/src/cli.mjs serve"
+    "identity:serve": "node services/identity/src/cli.mjs serve",
+    "identity:screenshots": "node scripts/render-identity-screenshots.mjs"
   },
   "dependencies": {
     "pg": "8.23.1"

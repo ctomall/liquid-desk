@@ -135,14 +135,14 @@ node services/identity/src/cli.mjs seed --db liquid_desk_identity
 
 覆盖：登录/登出/密码错误；多租户隔离；RBAC allow/deny；部门 scope；角色越权；组织 CRUD/移动/冲突；系统角色不可删；审计；密码 hash；会话过期；最后 owner/部门环/非空删除/岗位占用。
 
-**未执行：** macOS 真机、UI E2E、并发/压测、TLS/渗透测试；这些是 P1/P2 工作。会话列表/撤销与停用接口已纳入 10/10 测试。
+**未执行：** macOS 真机、UI E2E、并发/压测、TLS/渗透测试；这些是 P1/P2 工作。会话列表/撤销与停用接口已纳入 11/11 测试。
 
 ## 9. 分阶段
 
 | 阶段 | 交付 |
 | --- | --- |
-| IAM-1（本轮） | PostgreSQL 内核、API、10 测试、模块 manifest、页面提示词 |
-| IAM-2 | 页面实现、登录态、权限态 UI、API 客户端、E2E |
+| IAM-1（本轮） | PostgreSQL 内核、API、11 测试、模块 manifest、页面提示词 |
+| IAM-2 | 参考控制台已渲染并接真实 API；生产级表单、Stitch 图替换、Electron 接入、E2E 待做 |
 | IAM-3 | 邮件邀请/找回密码/MFA、限流/TLS/CORS、审计导出与保留期 |
 
 ## 10. 关联

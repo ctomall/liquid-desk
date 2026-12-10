@@ -5,10 +5,11 @@
 //   node services/identity/src/cli.mjs serve [--db database] [--port 4310] [--host 127.0.0.1]
 // 注意：demo 密码只用于本机验证；生产必须换密钥/密码并加限流、TLS、CORS 白名单。
 
-import { resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { bootstrapCompany, createDatabase, migrate } from './db.mjs';
+import { ROOT } from '../../../scripts/build-tokens.mjs';
 import { startServer } from './http.mjs';
 
 const DEFAULT_DB = 'liquid_desk_identity';
@@ -46,8 +47,10 @@ async function serve(values) {
   const { server, url } = await startServer(db, {
     port: Number(values.port ?? 4310),
     host: values.host ?? '127.0.0.1',
+    staticDir: join(ROOT, 'apps/identity-console'),
+    tokensCss: join(ROOT, 'apps/desktop/src/layers/contracts/generated/tokens.css'),
   });
-  console.log(JSON.stringify({ ok: true, db: dbPath, url, health: `${url}/api/health` }, null, 2));
+  console.log(JSON.stringify({ ok: true, db: dbPath, url, health: `${url}/api/health`, console: `${url}/console/` }, null, 2));
   const shutdown = () => {
     server.close(async () => {
       await db.close();
