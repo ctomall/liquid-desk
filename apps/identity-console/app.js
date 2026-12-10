@@ -149,13 +149,20 @@ function logout() {
   state.token = '';
   localStorage.removeItem('ld.identity.token');
   $('#app').hidden = true;
+  $('#change-password').hidden = true;
   $('#login').hidden = false;
   $('#drawer').hidden = true;
 }
 
 async function boot() {
-  const [me, company, users, roles, departments, positions, permissions, audit, sessions] = await Promise.all([
-    api('/api/auth/me'),
+  const me = await api('/api/auth/me');
+  state.me = me.user;
+  state.myPermissions = me.permissions || [];
+  if (me.user.mustChangePassword) {
+    showChangePassword();
+    return;
+  }
+  const [company, users, roles, departments, positions, permissions, audit, sessions] = await Promise.all([
     api('/api/company'),
     api('/api/users?limit=50'),
     api('/api/roles'),
@@ -165,8 +172,6 @@ async function boot() {
     api('/api/audit?limit=20'),
     api('/api/sessions').catch(() => ({ items: [], total: 0 })),
   ]);
-  state.me = me.user;
-  state.myPermissions = me.permissions || [];
   state.company = company;
   state.users = users.items;
   state.userTotal = users.total;
@@ -519,6 +524,39 @@ function renderAudit() {
     $('#close-drawer').addEventListener('click', () => { $('#drawer').hidden = true; });
   }));
 }
+
+function showChangePassword() {
+  $('#login').hidden = true;
+  $('#app').hidden = true;
+  $('#change-password').hidden = false;
+  $('#change-password-form').reset();
+  $('#change-error').textContent = '';
+  setTimeout(() => $('#current-password').focus(), 20);
+}
+
+$('#change-password-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  $('#change-error').textContent = '';
+  const currentPassword = $('#current-password').value;
+  const newPassword = $('#new-password').value;
+  if (newPassword !== $('#confirm-password').value) {
+    $('#change-error').textContent = '两次输入的新密码不一致';
+    return;
+  }
+  if (newPassword.length < 12) {
+    $('#change-error').textContent = '新密码至少 12 位';
+    return;
+  }
+  try {
+    await api('/api/auth/password', { method: 'POST', body: JSON.stringify({ currentPassword, newPassword }) });
+    $('#change-password').hidden = true;
+    await boot();
+    toast('密码已更新，其他会话已撤销');
+  } catch (error) {
+    $('#change-error').textContent = error.message;
+  }
+});
+$('#change-logout').addEventListener('click', logout);
 
 $('#login-form').addEventListener('submit', async (event) => {
   event.preventDefault();

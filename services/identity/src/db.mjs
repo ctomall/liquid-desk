@@ -173,6 +173,8 @@ export async function migrate(db) {
       password_hash TEXT NOT NULL,
       status TEXT NOT NULL DEFAULT 'active',
       platform_admin BOOLEAN NOT NULL DEFAULT FALSE,
+      must_change_password BOOLEAN NOT NULL DEFAULT FALSE,
+      password_changed_at TIMESTAMPTZ,
       department_id TEXT REFERENCES departments(id) ON DELETE SET NULL,
       created_at TIMESTAMPTZ NOT NULL,
       updated_at TIMESTAMPTZ NOT NULL,
@@ -252,6 +254,8 @@ export async function migrate(db) {
     CREATE INDEX IF NOT EXISTS idx_user_roles_user ON user_roles(user_id);
     CREATE INDEX IF NOT EXISTS idx_audit_company_created ON audit_logs(company_id, created_at);
     CREATE INDEX IF NOT EXISTS idx_sessions_token ON sessions(token_hash);
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS must_change_password BOOLEAN NOT NULL DEFAULT FALSE;
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS password_changed_at TIMESTAMPTZ;
   `);
   await seedPermissions(db);
 }
@@ -300,14 +304,14 @@ export async function createCompanyRow(db, { name, slug, status = 'active' }) {
   return { id, name, slug, status, roles };
 }
 
-export async function bootstrapCompany(db, { name, slug, ownerEmail, ownerPassword, ownerName = 'Owner', platformAdmin = false }) {
+export async function bootstrapCompany(db, { name, slug, ownerEmail, ownerPassword, ownerName = 'Owner', platformAdmin = false, mustChangePassword = false }) {
   return db.withTransaction(async (tx) => {
     const company = await createCompanyRow(tx, { name, slug });
     const userId = newId();
     const now = nowIso();
     await tx.run(
-      'INSERT INTO users(id, company_id, email, display_name, password_hash, status, platform_admin, department_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)',
-      [userId, company.id, ownerEmail.toLowerCase(), ownerName, hashPassword(ownerPassword), 'active', Boolean(platformAdmin), now, now],
+      'INSERT INTO users(id, company_id, email, display_name, password_hash, status, platform_admin, must_change_password, department_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)',
+      [userId, company.id, ownerEmail.toLowerCase(), ownerName, hashPassword(ownerPassword), 'active', Boolean(platformAdmin), Boolean(mustChangePassword), now, now],
     );
     await tx.run('INSERT INTO user_roles(id, user_id, role_id, scope_type, scope_department_id, created_at) VALUES (?, ?, ?, ?, NULL, ?)', [newId(), userId, company.roles.owner, 'company', now]);
     return { company, userId, ownerRoleId: company.roles.owner };

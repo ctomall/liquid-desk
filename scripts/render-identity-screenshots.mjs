@@ -93,7 +93,7 @@ async function main() {
   let browser;
   try {
     await resetSchema(db);
-    await bootstrapCompany(db, {
+    const boot = await bootstrapCompany(db, {
       name: 'LiquidDesk Demo', slug: 'demo', ownerEmail: 'owner@demo.test',
       ownerPassword: 'DemoPass!123', ownerName: 'Demo Owner', platformAdmin: false,
     });
@@ -105,6 +105,7 @@ async function main() {
     });
     server = started.server;
     const seedResult = await seed(started.url);
+    await db.run('UPDATE users SET must_change_password = TRUE WHERE company_id = ? AND email = ?', [boot.company.id, 'owner@demo.test']);
     browser = await chromium.launch({
       executablePath: process.env.CHROMIUM_PATH || '/usr/local/bin/chromium',
       headless: true,
@@ -122,20 +123,33 @@ async function main() {
     page.on('pageerror', (error) => errors.push(String(error)));
     page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
     await page.goto(`${started.url}/console/`, { waitUntil: 'networkidle' });
+    const screenshots = [];
     const loginPath = join(SCREENS, 'login.png');
     await page.screenshot({ path: loginPath });
     await page.fill('#company', 'demo');
     await page.fill('#email', 'owner@demo.test');
     await page.fill('#password', 'DemoPass!123');
     await page.click('#login-form button[type=submit]');
+    await page.waitForSelector('#change-password', { state: 'visible', timeout: 15000 });
+    const firstLoginPath = join(SCREENS, 'first-login.png');
+    await page.screenshot({ path: firstLoginPath });
+    screenshots.push(firstLoginPath);
+    await page.fill('#current-password', 'DemoPass!123');
+    await page.fill('#new-password', 'NewOwnerPass!123');
+    await page.fill('#confirm-password', 'NewOwnerPass!123');
+    await page.click('#change-password-form button[type=submit]');
     await page.waitForSelector('#content .stat-grid', { timeout: 15000 });
+    const refreshed = await api(started.url, 'POST', '/api/auth/login', null, { companySlug: 'demo', email: 'owner@demo.test', password: 'NewOwnerPass!123' });
+    seedResult.token = refreshed.token;
+    const passwordChangedPath = join(SCREENS, 'password-changed.png');
+    await page.screenshot({ path: passwordChangedPath });
+    screenshots.push(passwordChangedPath);
     const layout = await page.evaluate(() => ({
       scrollWidth: document.documentElement.scrollWidth,
       innerWidth: window.innerWidth,
       font: getComputedStyle(document.body).fontFamily,
       theme: document.documentElement.dataset.theme,
     }));
-    const screenshots = [];
     const shots = [
       ['overview', () => page.waitForSelector('#content .stat-grid')],
       ['users', () => page.click('[data-page="users"]')],
@@ -144,7 +158,6 @@ async function main() {
       ['positions', () => page.click('[data-page="positions"]')],
       ['audit', () => page.click('[data-page="audit"]')],
     ];
-    screenshots.push(loginPath);
     for (const [name, action] of shots) {
       await action();
       await page.waitForTimeout(400);
@@ -247,7 +260,7 @@ async function main() {
     screenshots.push(positionsCreatedPath);
     const positions = await api(started.url, 'GET', '/api/positions', seedResult.token);
     if (!positions.items.some((position) => position.code === 'security-engineer')) throw new Error('UI 创建岗位未出现在 API');
-    const uiChecks = { userCreated: true, userEdited: true, roleAssigned: true, rolePermissionSaved: true, departmentCreated: true, departmentEdited: true, departmentMoved: true, departmentDeleted: true, positionCreated: true, positionEdited: true, positionDeleted: true, roleEdited: true, roleDeleted: true };
+    const uiChecks = { forcedPasswordChange: true, userCreated: true, userEdited: true, roleAssigned: true, rolePermissionSaved: true, departmentCreated: true, departmentEdited: true, departmentMoved: true, departmentDeleted: true, positionCreated: true, positionEdited: true, positionDeleted: true, roleEdited: true, roleDeleted: true };
 
 
     // 编辑/删除岗位
@@ -358,7 +371,7 @@ async function main() {
     await dark.goto(`${started.url}/console/?theme=dark`, { waitUntil: 'networkidle' });
     await dark.fill('#company', 'demo');
     await dark.fill('#email', 'owner@demo.test');
-    await dark.fill('#password', 'DemoPass!123');
+    await dark.fill('#password', 'NewOwnerPass!123');
     await dark.click('#login-form button[type=submit]');
     await dark.waitForSelector('#content .stat-grid', { timeout: 15000 });
     await dark.waitForTimeout(500);

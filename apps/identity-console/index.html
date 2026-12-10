@@ -15,11 +15,28 @@
       <h1>登录身份控制台</h1>
       <p class="muted">公司 / 用户 / 角色 / 部门 / 岗位 / 权限 / 审计</p>
       <form id="login-form" autocomplete="off">
-        <label>公司 slug<input id="company" name="company" value="demo" required /></label>
-        <label>邮箱<input id="email" name="email" type="email" value="owner@demo.test" required /></label>
-        <label>密码<input id="password" name="password" type="password" value="DemoPass!123" required /></label>
+        <label>公司标识<input id="company" name="company" placeholder="例如 demo" required /></label>
+        <label>邮箱<input id="email" name="email" type="email" placeholder="name@company.test" required /></label>
+        <label>密码<input id="password" name="password" type="password" autocomplete="current-password" required /></label>
         <button class="btn primary" type="submit">登录</button>
         <p id="login-error" class="error" role="alert"></p>
+      </form>
+    </section>
+  </div>
+
+  <div id="change-password" class="login-shell" hidden>
+    <section class="login-card glass">
+      <div class="brand"><span class="mark">LD</span><div><strong>LiquidDesk</strong><small>Identity &amp; Access</small></div></div>
+      <h1>设置新密码</h1>
+      <p class="muted">首次登录或管理员重置后，必须先设置新密码。</p>
+      <form id="change-password-form" autocomplete="off">
+        <label>当前密码<input id="current-password" type="password" autocomplete="current-password" required /></label>
+        <label>新密码<input id="new-password" type="password" autocomplete="new-password" minlength="12" required /></label>
+        <label>确认新密码<input id="confirm-password" type="password" autocomplete="new-password" minlength="12" required /></label>
+        <p class="muted">至少 12 位；不能与当前密码相同。</p>
+        <button class="btn primary" type="submit">更新密码</button>
+        <p id="change-error" class="error" role="alert"></p>
+        <button id="change-logout" class="btn ghost" type="button">退出登录</button>
       </form>
     </section>
   </div>

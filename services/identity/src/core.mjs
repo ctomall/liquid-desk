@@ -96,6 +96,8 @@ export function publicUser(row) {
     displayName: row.display_name,
     status: row.status,
     platformAdmin: Boolean(row.platform_admin),
+    mustChangePassword: Boolean(row.must_change_password),
+    passwordChangedAt: row.password_changed_at ?? null,
     departmentId: row.department_id ?? null,
     departmentName: row.department_name ?? null,
     createdAt: row.created_at,
@@ -262,7 +264,7 @@ async function assertNotLastOwner(db, companyId, userId) {
 export async function getSession(db, token) {
   if (!token) fail(401, 'AUTH_REQUIRED', '缺少 Bearer token');
   const row = await db.get(`
-    SELECT s.id AS session_id, s.expires_at, s.revoked_at, u.id AS user_id, u.company_id, u.platform_admin, u.status AS user_status, u.display_name, u.email,
+    SELECT s.id AS session_id, s.expires_at, s.revoked_at, u.id AS user_id, u.company_id, u.platform_admin, u.must_change_password, u.status AS user_status, u.display_name, u.email,
            c.status AS company_status
     FROM sessions s JOIN users u ON u.id = s.user_id JOIN companies c ON c.id = s.company_id
     WHERE s.token_hash = ?
@@ -278,22 +280,36 @@ export async function getSession(db, token) {
     userId: row.user_id,
     companyId: row.company_id,
     platformAdmin: Boolean(row.platform_admin),
+    mustChangePassword: Boolean(row.must_change_password),
     displayName: row.display_name,
     email: row.email,
   };
 }
 
-export async function login(db, { companySlug, email: userEmail, password, ttlMs = 8 * 60 * 60 * 1000 }) {
+export async function login(db, { companySlug, email: userEmail, password, ttlMs = 8 * 60 * 60 * 1000 }, meta = {}) {
   const c = await db.get('SELECT * FROM companies WHERE slug = ?', [slug(companySlug, 'companySlug')]);
   assert(c && c.status === 'active', 401, 'AUTH_INVALID', '公司或账号不正确');
   const user = await db.get('SELECT * FROM users WHERE company_id = ? AND email = ?', [c.id, email(userEmail)]);
-  assert(user && user.status === 'active', 401, 'AUTH_INVALID', '公司或账号不正确');
-  assert(verifyPassword(password, user.password_hash), 401, 'AUTH_INVALID', '公司或账号不正确');
+  if (!user || user.status !== 'active' || !verifyPassword(password, user.password_hash)) {
+    await audit(db, c.id, user?.id ?? null, 'auth.login.failed', 'session', null, { email: userEmail, reason: 'invalid_credentials' }, meta);
+    fail(401, 'AUTH_INVALID', '公司或账号不正确');
+  }
   const token = createSessionToken();
   const expiresAt = new Date(Date.now() + Math.max(60_000, Math.min(ttlMs, 30 * 24 * 60 * 60 * 1000))).toISOString();
   await db.run('INSERT INTO sessions(id, token_hash, user_id, company_id, expires_at, revoked_at, created_at, last_seen_at) VALUES (?, ?, ?, ?, ?, NULL, ?, ?)', [newId(), hashToken(token), user.id, c.id, expiresAt, nowIso(), nowIso()]);
-  await audit(db, c.id, user.id, 'auth.login', 'session', null, { email: user.email });
+  await audit(db, c.id, user.id, 'auth.login', 'session', null, { email: user.email }, meta);
   return { token, expiresAt, user: publicUser(user) };
+}
+
+export async function changePassword(db, auth, { currentPassword, newPassword }, meta = {}) {
+  const user = await userRow(db, auth.companyId, auth.userId);
+  assert(verifyPassword(currentPassword, user.password_hash), 400, 'CURRENT_PASSWORD_INVALID', '当前密码不正确');
+  assert(typeof newPassword === 'string' && newPassword.length >= 12, 400, 'VALIDATION', '新密码至少 12 位');
+  assert(newPassword !== currentPassword, 400, 'VALIDATION', '新密码不能与当前密码相同');
+  await db.run('UPDATE users SET password_hash = ?, must_change_password = FALSE, password_changed_at = ?, updated_at = ? WHERE id = ? AND company_id = ?', [hashPassword(newPassword), nowIso(), nowIso(), auth.userId, auth.companyId]);
+  await db.run('UPDATE sessions SET revoked_at = ? WHERE user_id = ? AND id <> ? AND revoked_at IS NULL', [nowIso(), auth.userId, auth.sessionId]);
+  await audit(db, auth.companyId, auth.userId, 'auth.password_change', 'user', auth.userId, { revokedOtherSessions: true }, meta);
+  return { ok: true, mustChangePassword: false };
 }
 
 export async function logout(db, auth, meta = {}) {
@@ -450,13 +466,14 @@ export async function createUser(db, auth, companyId, input, meta = {}) {
   const displayName = text(input.displayName, 'displayName', { min: 1, max: 120 });
   const password = String(input.password ?? '');
   assert(password.length >= 8, 400, 'VALIDATION', 'password 至少 8 位');
+  const mustChangePassword = input.mustChangePassword === true;
   if (departmentId) await departmentRow(db, companyId, departmentId);
   const explicitRoles = Array.isArray(input.roleIds);
   const roleIds = explicitRoles ? [...input.roleIds] : [];
   return execTransaction(db, async (tx) => {
     const id = newId();
     const now = nowIso();
-    await tx.run('INSERT INTO users(id, company_id, email, display_name, password_hash, status, platform_admin, department_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, FALSE, ?, ?, ?)', [id, companyId, userEmail, displayName, hashPassword(password), 'active', departmentId, now, now]);
+    await tx.run('INSERT INTO users(id, company_id, email, display_name, password_hash, status, platform_admin, must_change_password, department_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, FALSE, ?, ?, ?, ?)', [id, companyId, userEmail, displayName, hashPassword(password), 'active', mustChangePassword, departmentId, now, now]);
     const memberRole = await tx.get('SELECT id FROM roles WHERE company_id = ? AND code = ?', [companyId, 'member']);
     if (!explicitRoles && memberRole) roleIds.push(memberRole.id);
     for (const roleId of roleIds) {
@@ -464,7 +481,7 @@ export async function createUser(db, auth, companyId, input, meta = {}) {
       if (role.code !== 'member') await assertCanGrantRole(tx, auth, role, 'company');
       await tx.run('INSERT INTO user_roles(id, user_id, role_id, scope_type, scope_department_id, created_at) VALUES (?, ?, ?, ?, NULL, ?)', [newId(), id, role.id, 'company', now]);
     }
-    await audit(tx, companyId, auth.userId, 'user.create', 'user', id, { email: userEmail, departmentId, roleIds }, meta);
+    await audit(tx, companyId, auth.userId, 'user.create', 'user', id, { email: userEmail, departmentId, roleIds, mustChangePassword }, meta);
     return publicUser(await userRow(tx, companyId, id));
   });
 }

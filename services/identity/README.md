@@ -61,6 +61,7 @@ companies 1─* audit_logs
 - 登录：`POST /api/auth/login {companySlug,email,password}` → `{token,expiresAt,user}`。
 - Bearer token：`Authorization: Bearer <token>`；token 只存 SHA-256 hash，原始 token 不落库。
 - 密码：scrypt（N=16384,r=8,p=1）+ 随机盐；不返回 hash。
+- 强制改密：`must_change_password=true` 时仅允许 `me/logout/password`；改密撤销其他会话，写 `auth.password_change` 审计。
 - 会话：默认 8h；`logout` 撤销；过期/停用/公司停用 → 401/403。
 - 平台管理员可用 `x-company-id` 切换公司；普通用户禁止。
 

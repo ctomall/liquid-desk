@@ -358,3 +358,40 @@ test('custom role edit allows empty description and delete', async (t) => {
   const deleted = await request(app.url, 'DELETE', `/api/roles/${role.body.id}`, app.token);
   assert.equal(deleted.status, 200);
 });
+
+
+test('forced password change: gate, change, revoke others, audit', async (t) => {
+  const app = await setup();
+  t.after(app.close);
+  const created = await request(app.url, 'POST', '/api/users', app.token, {
+    email: 'first.login@acme.test', displayName: 'First Login', password: 'InitialPass!123', mustChangePassword: true,
+  });
+  assert.equal(created.status, 201);
+  assert.equal(created.body.mustChangePassword, true);
+  const login1 = await request(app.url, 'POST', '/api/auth/login', null, { companySlug: 'acme', email: 'first.login@acme.test', password: 'InitialPass!123' });
+  const login2 = await request(app.url, 'POST', '/api/auth/login', null, { companySlug: 'acme', email: 'first.login@acme.test', password: 'InitialPass!123' });
+  assert.equal(login1.status, 200);
+  assert.equal(login1.body.user.mustChangePassword, true);
+  const gated = await request(app.url, 'GET', '/api/users', login1.body.token);
+  assert.equal(gated.status, 403);
+  assert.equal(gated.body.error.code, 'PASSWORD_CHANGE_REQUIRED');
+  const changed = await request(app.url, 'POST', '/api/auth/password', login1.body.token, {
+    currentPassword: 'InitialPass!123', newPassword: 'NewPass!12345',
+  });
+  assert.equal(changed.status, 200);
+  const allowed = await request(app.url, 'GET', '/api/users', login1.body.token);
+  assert.equal(allowed.status, 200);
+  const other = await request(app.url, 'GET', '/api/auth/me', login2.body.token);
+  assert.equal(other.status, 401);
+  const failed = await request(app.url, 'POST', '/api/auth/login', null, {
+    companySlug: 'acme', email: 'first.login@acme.test', password: 'wrong-password',
+  });
+  assert.equal(failed.status, 401);
+  const audit = await request(app.url, 'GET', '/api/audit?action=auth.password_change', app.token);
+  assert.equal(audit.status, 200);
+  assert.ok(audit.body.items.some((entry) => entry.action === 'auth.password_change'));
+  assert.equal(JSON.stringify(audit.body).includes('NewPass!12345'), false);
+  const failedAudit = await request(app.url, 'GET', '/api/audit?action=auth.login.failed', app.token);
+  assert.equal(failedAudit.status, 200);
+  assert.ok(failedAudit.body.items.some((entry) => entry.action === 'auth.login.failed'));
+});

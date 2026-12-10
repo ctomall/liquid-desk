@@ -9,6 +9,7 @@ import {
   IdentityError,
   assignPosition,
   assignRole,
+  changePassword,
   createCompany,
   createDepartment,
   createPosition,
@@ -108,7 +109,8 @@ async function readBody(req) {
 
 const routes = [
   { method: 'GET', re: /^\/api\/health$/, public: true, handler: () => ({ ok: true, service: 'identity' }) },
-  { method: 'POST', re: /^\/api\/auth\/login$/, public: true, handler: ({ db, body }) => login(db, body) },
+  { method: 'POST', re: /^\/api\/auth\/login$/, public: true, handler: ({ db, body, meta }) => login(db, body, meta) },
+  { method: 'POST', re: /^\/api\/auth\/password$/, handler: ({ db, auth, body, meta }) => changePassword(db, auth, body, meta) },
   { method: 'POST', re: /^\/api\/auth\/logout$/, handler: ({ db, auth, meta }) => logout(db, auth, meta) },
   { method: 'GET', re: /^\/api\/auth\/me$/, handler: ({ auth, db }) => me(db, auth) },
   { method: 'GET', re: /^\/api\/companies$/, handler: ({ auth, db }) => listCompanies(db, auth) },
@@ -210,7 +212,9 @@ export function createApp(db, options = {}) {
       }
       const match = url.pathname.match(route.re);
       const body = await readBody(req);
-      const meta = { ip: req.socket.remoteAddress ?? null, userAgent: req.headers['user-agent'] ?? null };
+      const forwarded = req.headers['x-real-ip'] ?? req.headers['cf-connecting-ip'];
+      const socketIp = req.socket.remoteAddress ?? null;
+      const meta = { ip: socketIp === '127.0.0.1' && forwarded ? String(forwarded).split(',')[0].trim() : socketIp, userAgent: req.headers['user-agent'] ?? null };
       let auth = null;
       let companyId = null;
       if (!route.public) {
@@ -219,6 +223,10 @@ export function createApp(db, options = {}) {
         const headerCompany = req.headers['x-company-id'];
         companyId = await resolveCompany(db, auth, Array.isArray(headerCompany) ? headerCompany[0] : headerCompany);
         auth = { ...auth, companyId };
+        const passwordGate = new Set(['/api/auth/me', '/api/auth/logout', '/api/auth/password']);
+        if (auth.mustChangePassword && !passwordGate.has(url.pathname)) {
+          throw new IdentityError(403, 'PASSWORD_CHANGE_REQUIRED', '请先修改初始密码');
+        }
       }
       const result = await route.handler({
         req,
