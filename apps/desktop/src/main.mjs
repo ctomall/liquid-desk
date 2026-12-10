@@ -1,0 +1,114 @@
+// LiquidDesk Electron shell：无边框窗口 + window-fsm 状态机 + 远程/本地身份控制台。
+// 开发环境可设 ELECTRON_NO_SANDBOX=1；生产 macOS 不应关闭 sandbox。
+import { app, BrowserWindow, ipcMain } from 'electron';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createWindowMachine } from './window-runtime.mjs';
+import { resolveGlassTier } from './generated/window-fsm.mjs';
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const ROOT = resolve(HERE, '..', '..', '..');
+const CONSOLE_URL = process.env.CONSOLE_URL ?? 'http://127.0.0.1:4310/console/';
+
+if (process.env.ELECTRON_NO_SANDBOX === '1') app.commandLine.appendSwitch('no-sandbox');
+if (process.env.ELECTRON_SOFTWARE_RENDERING === '1') app.disableHardwareAcceleration();
+
+const glass = resolveGlassTier({
+  osSupportsGlass: true,
+  reduceTransparency: false,
+  increaseContrast: false,
+  lowPower: false,
+  softwareRendering: false,
+  gpuBlacklisted: false,
+  bridge: process.platform === 'darwin' ? 'ready' : 'missing',
+});
+
+const machine = createWindowMachine();
+let win = null;
+
+function state() {
+  return {
+    status: machine.status,
+    revision: machine.revision,
+    role: 'main',
+    glassTier: glass.tier,
+    glassReason: glass.reason,
+    maximized: Boolean(win && !win.isDestroyed() && win.isMaximized()),
+  };
+}
+
+function sendState() {
+  if (win && !win.isDestroyed() && !win.webContents.isLoading()) {
+    win.webContents.send('window:state', state());
+  }
+}
+
+function dispatch(event) {
+  const result = machine.dispatch(event);
+  if (result.ok) sendState();
+  return result;
+}
+
+async function createWindow() {
+  dispatch('CREATE');
+  win = new BrowserWindow({
+    width: 1440,
+    height: 900,
+    minWidth: 1024,
+    minHeight: 700,
+    show: false,
+    frame: false,
+    transparent: true,
+    backgroundColor: '#00000000',
+    hasShadow: true,
+    roundedCorners: true,
+    title: 'LiquidDesk · 身份与权限',
+    webPreferences: {
+      preload: join(HERE, 'preload.cjs'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: false,
+    },
+  });
+  win.setMenuBarVisibility(false);
+  dispatch('MATERIALIZED');
+  win.webContents.on('did-finish-load', () => {
+    dispatch('RENDERER_READY');
+    win.show();
+    win.focus();
+  });
+  win.webContents.on('render-process-gone', () => {
+    dispatch('CRASH');
+  });
+  win.on('focus', () => dispatch('FOCUS_CHANGED'));
+  win.on('blur', () => dispatch('FOCUS_CHANGED'));
+  win.on('restore', () => dispatch('SHOW'));
+  win.on('closed', () => {
+    if (machine.status !== 'closed') dispatch('CLOSED');
+    app.quit();
+  });
+  await win.loadURL(CONSOLE_URL);
+}
+
+ipcMain.handle('window:get-state', () => state());
+ipcMain.on('window:action', (_event, action) => {
+  if (!win || win.isDestroyed()) return;
+  if (action === 'close') {
+    if (dispatch('CLOSE_REQUEST').ok) win.close();
+  } else if (action === 'minimize') {
+    dispatch('HIDE');
+    win.minimize();
+  } else if (action === 'maximize') {
+    if (win.isMaximized()) win.unmaximize(); else win.maximize();
+    sendState();
+  } else if (action === 'restore') {
+    win.restore();
+    dispatch('SHOW');
+  }
+});
+
+app.whenReady().then(createWindow).catch((error) => {
+  console.error(error);
+  app.exit(1);
+});
+app.on('window-all-closed', () => app.quit());

@@ -198,3 +198,6 @@ tr.clickable:hover td { background: var(--ld-color-selection-fill); cursor: poin
 .modal input, .modal select { height: var(--ld-size-control-height); border-radius: var(--ld-radius-field); border: 1px solid var(--ld-color-glass-stroke); background: var(--ld-color-glass-overlay); color: var(--ld-color-text-primary); padding: 0 var(--ld-space-s5); outline: none; }
 .modal input:focus, .modal select:focus { box-shadow: 0 0 0 var(--ld-size-focus-ring-width) var(--ld-color-accent-focus-ring); }
 .modal-actions { display: flex; justify-content: flex-end; gap: var(--ld-space-s4); margin-top: var(--ld-space-s4); }
+
+html[data-desktop="true"] .titlebar { -webkit-app-region: drag; }
+html[data-desktop="true"] .traffic i { -webkit-app-region: no-drag; cursor: pointer; }

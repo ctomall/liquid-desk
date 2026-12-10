@@ -540,3 +540,20 @@ document.documentElement.dataset.theme = new URLSearchParams(location.search).ge
 
 if (state.token) boot().catch(() => logout());
 else { $('#login').hidden = false; $('#app').hidden = true; }
+
+if (window.desktop) {
+  document.documentElement.dataset.desktop = 'true';
+  const note = $('.titlebar-note');
+  const applyWindowState = (next) => {
+    document.documentElement.dataset.windowStatus = next.status;
+    if (note) note.textContent = `Electron · ${next.glassTier} · ${next.status}`;
+  };
+  window.desktop.onState(applyWindowState);
+  window.desktop.getState().then(applyWindowState).catch(() => {});
+  const actions = {
+    close: () => window.desktop.close(),
+    mini: () => window.desktop.minimize(),
+    zoom: () => window.desktop.toggleMaximize(),
+  };
+  $$('.traffic i').forEach((dot) => dot.addEventListener('click', () => actions[dot.classList[0]]?.()));
+}

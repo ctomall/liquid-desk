@@ -30,7 +30,8 @@ node ota/src/cli.mjs --help    # OTA 命令
 ```text
 CONTRACT VALIDATION PASS — 150 tokens, 19 contrast pairs, 12/12 mutations blocked
 MODULE VALIDATION PASS
-identity: 10 tests / 10 pass
+identity: 12 tests / 12 pass
+desktop window-fsm: 4 tests / 4 pass
 STITCH HANDOFF SELF-TEST PASS (7/7 mutations blocked)
 ℹ tests 7
 ℹ pass 7
@@ -48,6 +49,7 @@ apps/desktop/.../generated/  tokens.css/ts/native（应用侧生成物）
 modules/               模块 manifest + 示例 + _template 脚手架
 services/identity/     公司/用户/角色/部门/岗位/权限内核（PostgreSQL）
 apps/identity-console/  参考控制台（真实 pg API；7 页 + 详情 + 暗色）
+apps/desktop/           Electron 45.7 壳 + window-fsm + Xvfb 截图
 scripts/render-identity-screenshots.mjs  Chromium 实拍截图
 docs/                 文档入口、brief、评审、stitch、开发/质量
 ota/                  manifest/签名/客户端/CLI/测试/release 模板

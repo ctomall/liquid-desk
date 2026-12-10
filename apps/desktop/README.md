@@ -1,0 +1,55 @@
+# LiquidDesk 桌面壳（Electron）
+
+> 真实 Electron 45.7.0 窗口，不是浏览器页套壳。主进程使用 `contracts/window-fsm.ts` 生成的转移表驱动窗口状态；renderer 仍是 `apps/identity-console` 的 pg 控制台。
+
+## 结构
+
+```text
+apps/desktop/
+├── src/main.mjs             BrowserWindow / window-fsm / IPC
+├── src/preload.cjs          contextBridge：最小化/最大化/关闭/state
+├── src/window-runtime.mjs   由 WINDOW_TRANSITIONS 驱动的纯 reducer
+├── src/generated/           tsc 从 contracts 生成（构建产物，已入库）
+└── test/window-fsm.test.mjs 4 条 FSM 单测
+```
+
+## 运行
+
+```bash
+# 1) 先启动身份内核（pg）
+node services/identity/src/cli.mjs serve --port 4310 --db liquid_desk_identity
+# 2) 构建窗口运行时（契约变更后）
+npm run desktop:build
+# 3) 启动 Electron
+npm run desktop:start
+```
+
+默认加载 `http://127.0.0.1:4310/console/`；可用 `CONSOLE_URL` 覆盖。Linux 无特权环境用 `ELECTRON_NO_SANDBOX=1`；macOS 不要关闭 sandbox。
+
+## 截图
+
+```bash
+npm run desktop:screenshots
+# xvfb-run + 1600×1000 屏幕，Electron 窗口 1440×900
+```
+
+产物：`/storage/artifacts/pro/identity-electron-20261210/screens/`（overview/users/roles/org）。
+
+## 已验收
+
+- Electron 45.7.0 真窗口，`frame:false`、自绘 titlebar、`window-fsm` 状态 `ready`（revision 4）。
+- 1440×900 视口、0 页面错误、L1 玻璃降级（`native-bridge-missing`，Linux 无 macOS 原生桥）。
+- `WINDOW_TRANSITIONS` 的 create/materialize/loading/ready、hide/show、close/closed、RETRY guard 由 4 条单测覆盖。
+- `desktop:test` 进入 `npm run gate`。
+
+## 未验收 / 边界
+
+- **maximize**：Xvfb 没有窗口管理器，`BrowserWindow.maximize()` 不改变 `isMaximized()`；未做视觉验收。macOS 原生窗口管理器下需真机复验。
+- 透明/玻璃材质在 Linux Xvfb 只渲染 CSS 回退，不代表 macOS 27 真材质。
+- 未做应用打包（dmg/zip）、签名、公证、自动更新接线。
+- renderer 仍是参考控制台，不是 Stitch 图；Stitch 仍 PENDING。
+
+## 契约
+
+- `contracts/window-fsm.ts`：8 状态 / 14 事件 / 32 转移；`window-runtime.mjs` 不复制转移表，直接 import 生成的 `WINDOW_TRANSITIONS`。
+- `contracts/window-contract.ts`：窗口角色/尺寸/拖拽/焦点/降级；生成脚本用 `tsc --noCheck`，因为契约里存在已知 token 类型漂移，不阻塞运行时生成，契约本身仍由 `npm run validate` 把关。
