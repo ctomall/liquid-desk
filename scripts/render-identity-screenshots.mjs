@@ -80,7 +80,7 @@ async function seed(base) {
   }
   const disabled = await api(base, 'GET', '/api/users?q=wu.hao', token);
   if (disabled.items[0]) await api(base, 'PATCH', `/api/users/${disabled.items[0].id}`, token, { status: 'disabled' });
-  return { token, departments, positions };
+  return { token, departments, positions, deptRole };
 }
 
 async function main() {
@@ -101,7 +101,7 @@ async function main() {
       tokensCss: join(import.meta.dirname, '..', 'apps', 'desktop', 'src', 'layers', 'contracts', 'generated', 'tokens.css'),
     });
     server = started.server;
-    await seed(started.url);
+    const seedResult = await seed(started.url);
     browser = await chromium.launch({
       executablePath: process.env.CHROMIUM_PATH || '/usr/local/bin/chromium',
       headless: true,
@@ -168,6 +168,83 @@ async function main() {
         await page.click('#close-drawer');
       }
     }
+
+    // 写路径 E2E：邀请用户、保存自定义角色权限、建部门、建岗位。
+    await page.click('[data-page="users"]');
+    await page.click('#invite-user');
+    await page.waitForSelector('#modal-form');
+    await page.fill('#modal-form input[name=displayName]', '林晓');
+    await page.fill('#modal-form input[name=email]', 'lin.xiao@demo.test');
+    await page.fill('#modal-form input[name=password]', 'UserPass!123');
+    await page.selectOption('#modal-form select[name=departmentId]', seedResult.departments.product.id);
+    await page.selectOption('#modal-form select[name=roleId]', seedResult.deptRole.id);
+    const invitePath = join(SCREENS, 'invite-user.png');
+    await page.screenshot({ path: invitePath });
+    screenshots.push(invitePath);
+    await page.click('#modal-form button[type=submit]');
+    await page.waitForFunction(() => document.querySelector('#modal')?.hidden === true);
+    await page.waitForFunction(() => document.body.innerText.includes('林晓'));
+    const createdUserPath = join(SCREENS, 'users-created.png');
+    await page.screenshot({ path: createdUserPath });
+    screenshots.push(createdUserPath);
+    const createdUser = await api(started.url, 'GET', '/api/users?q=lin.xiao', seedResult.token);
+    if (createdUser.items.length !== 1) throw new Error('UI 创建用户未出现在 API');
+
+    await page.click('[data-page="roles"]');
+    await page.locator('[data-role]').filter({ hasText: '部门 HR' }).click();
+    await page.waitForTimeout(300);
+    const customRolePath = join(SCREENS, 'roles-custom.png');
+    await page.screenshot({ path: customRolePath });
+    screenshots.push(customRolePath);
+    const toggle = page.locator('[data-permission="department:create"]');
+    await toggle.click();
+    await page.click('#save-role');
+    await page.waitForFunction(() => document.body.innerText.includes('角色权限已保存'));
+    await page.waitForTimeout(300);
+    const savedRolePath = join(SCREENS, 'roles-saved.png');
+    await page.screenshot({ path: savedRolePath });
+    screenshots.push(savedRolePath);
+    const savedRoles = await api(started.url, 'GET', '/api/roles', seedResult.token);
+    const savedRole = savedRoles.find((role) => role.code === 'dept-hr');
+    if (!savedRole?.permissions.includes('department:create')) throw new Error('UI 保存角色权限未生效');
+
+    await page.click('[data-page="org"]');
+    await page.click('#create-department');
+    await page.waitForSelector('#modal-form');
+    await page.fill('#modal-form input[name=name]', '安全');
+    await page.fill('#modal-form input[name=code]', 'security');
+    await page.selectOption('#modal-form select[name=parentId]', seedResult.departments.platform.id);
+    const deptDialogPath = join(SCREENS, 'department-dialog.png');
+    await page.screenshot({ path: deptDialogPath });
+    screenshots.push(deptDialogPath);
+    await page.click('#modal-form button[type=submit]');
+    await page.waitForFunction(() => document.querySelector('#modal')?.hidden === true);
+    await page.waitForFunction(() => document.body.innerText.includes('安全'));
+    const orgCreatedPath = join(SCREENS, 'org-created.png');
+    await page.screenshot({ path: orgCreatedPath });
+    screenshots.push(orgCreatedPath);
+    const departments = await api(started.url, 'GET', '/api/departments', seedResult.token);
+    if (!departments.some((department) => department.code === 'security')) throw new Error('UI 创建部门未出现在 API');
+
+    await page.click('[data-page="positions"]');
+    await page.click('#create-position');
+    await page.waitForSelector('#modal-form');
+    await page.fill('#modal-form input[name=name]', '安全工程师');
+    await page.fill('#modal-form input[name=code]', 'security-engineer');
+    await page.selectOption('#modal-form select[name=departmentId]', seedResult.departments.platform.id);
+    const positionDialogPath = join(SCREENS, 'position-dialog.png');
+    await page.screenshot({ path: positionDialogPath });
+    screenshots.push(positionDialogPath);
+    await page.click('#modal-form button[type=submit]');
+    await page.waitForFunction(() => document.querySelector('#modal')?.hidden === true);
+    await page.waitForFunction(() => document.body.innerText.includes('安全工程师'));
+    const positionsCreatedPath = join(SCREENS, 'positions-created.png');
+    await page.screenshot({ path: positionsCreatedPath });
+    screenshots.push(positionsCreatedPath);
+    const positions = await api(started.url, 'GET', '/api/positions', seedResult.token);
+    if (!positions.items.some((position) => position.code === 'security-engineer')) throw new Error('UI 创建岗位未出现在 API');
+    const uiChecks = { userCreated: true, rolePermissionSaved: true, departmentCreated: true, positionCreated: true };
+
     const darkContext = await browser.newContext({
       viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, locale: 'zh-CN', timezoneId: 'Asia/Shanghai',
     });
@@ -183,8 +260,10 @@ async function main() {
     await dark.screenshot({ path: darkPath });
     screenshots.push(darkPath);
 
-    await writeFile(join(OUT, 'README.md'), `# Identity Console 实拍截图\n\n- 数据源：PostgreSQL \`${DB_NAME}\`（reset + seed demo）\n- 渲染：Chromium headless + Playwright core，1440×900 @2x\n- 页面：overview/users/roles/org/positions/audit + overview-dark\n- 布局检查：scrollWidth=${layout.scrollWidth}, innerWidth=${layout.innerWidth}, font=${layout.font}\n- 页面错误：${errors.length ? errors.join(' | ') : '无'}\n\n## 截图\n\n${screenshots.map((path) => `- ${path}`).join('\n')}\n`, 'utf8');
-    console.log(JSON.stringify({ ok: true, url: started.url, layout, errors, screenshots }, null, 2));
+    await mkdir(join(OUT, 'data'), { recursive: true });
+    await writeFile(join(OUT, 'data', 'ui-e2e.json'), JSON.stringify({ checks: uiChecks, layout, errors, screenshots }, null, 2));
+    await writeFile(join(OUT, 'README.md'), `# Identity Console 实拍截图\n\n- 数据源：PostgreSQL \`${DB_NAME}\`（reset + seed demo）\n- 渲染：Chromium headless + Playwright core，1440×900 @2x\n- 页面：overview/users/roles/org/positions/audit + overview-dark + 写路径 E2E（邀请用户/角色保存/部门/岗位）\n- 布局检查：scrollWidth=${layout.scrollWidth}, innerWidth=${layout.innerWidth}, font=${layout.font}\n- 页面错误：${errors.length ? errors.join(' | ') : '无'}\n\n## 截图\n\n${screenshots.map((path) => `- ${path}`).join('\n')}\n\n## UI 写路径\n\n- 邀请用户：${uiChecks.userCreated ? 'PASS' : 'FAIL'}\n- 自定义角色权限保存：${uiChecks.rolePermissionSaved ? 'PASS' : 'FAIL'}\n- 建部门：${uiChecks.departmentCreated ? 'PASS' : 'FAIL'}\n- 建岗位：${uiChecks.positionCreated ? 'PASS' : 'FAIL'}\n`, 'utf8');
+    console.log(JSON.stringify({ ok: true, url: started.url, layout, errors, uiChecks, screenshots }, null, 2));
   } finally {
     if (browser) await browser.close().catch(() => {});
     if (server) await new Promise((resolve) => server.close(resolve));

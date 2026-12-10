@@ -60,6 +60,13 @@
       <aside id="drawer" class="drawer" hidden></aside>
     </div>
   </div>
+  <div id="modal" class="modal-backdrop" hidden>
+    <section class="modal glass" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-head"><h2 id="modal-title"></h2><button id="modal-close" class="btn ghost" type="button">关闭</button></div>
+      <form id="modal-form"></form>
+      <p id="modal-error" class="error" role="alert"></p>
+    </section>
+  </div>
   <div id="toast" class="toast" hidden></div>
   <script type="module" src="/console/app.js"></script>
 </body>

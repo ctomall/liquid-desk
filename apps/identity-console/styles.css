@@ -117,6 +117,7 @@ button { cursor: pointer; }
 .btn.primary { background: var(--ld-color-accent-fill); color: var(--ld-color-accent-on); border-color: transparent; }
 .btn.ghost { background: transparent; color: var(--ld-color-text-secondary); }
 .btn:disabled { color: var(--ld-color-text-disabled); cursor: not-allowed; }
+.btn.primary:disabled { background: var(--ld-color-selection-fill); color: var(--ld-color-text-secondary); border-color: var(--ld-color-glass-stroke); }
 .btn:focus-visible { outline: none; box-shadow: 0 0 0 var(--ld-size-focus-ring-width) var(--ld-color-accent-focus-ring); }
 .stat-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--ld-space-s5); }
 .card {
@@ -187,3 +188,13 @@ tr.clickable:hover td { background: var(--ld-color-selection-fill); cursor: poin
 .audit-detail { font-family: var(--ld-typography-family-mono); font-size: var(--ld-typography-size-caption2); white-space: pre-wrap; background: var(--ld-color-glass-fill); padding: var(--ld-space-s4); border-radius: var(--ld-radius-control); border: 1px solid var(--ld-color-glass-stroke); }
 .toast { position: fixed; bottom: var(--ld-space-s8); left: 50%; transform: translateX(-50%); padding: var(--ld-space-s4) var(--ld-space-s6); border-radius: var(--ld-radius-card); background: var(--ld-color-glass-overlay); border: 1px solid var(--ld-color-glass-stroke); box-shadow: var(--ld-shadow-popover); }
 @media (max-width: 1100px) { .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .grid-2, .grid-3 { grid-template-columns: 1fr; } .drawer { position: fixed; right: 0; top: 0; bottom: 0; z-index: var(--ld-layer-panel); } }
+
+.modal-backdrop { position: fixed; inset: 0; z-index: var(--ld-layer-modal); background: var(--ld-color-glass-scrim); display: grid; place-items: center; padding: var(--ld-space-s7); }
+.modal { width: 540px; max-width: 100%; max-height: 90vh; overflow: auto; border-radius: var(--ld-radius-modal); padding: var(--ld-space-s7); box-shadow: var(--ld-shadow-popover); }
+.modal-head { display: flex; align-items: center; justify-content: space-between; gap: var(--ld-space-s4); margin-bottom: var(--ld-space-s5); }
+.modal-head h2 { margin: 0; font-size: var(--ld-typography-size-headline); }
+.modal form { display: grid; gap: var(--ld-space-s4); }
+.modal label { display: grid; gap: var(--ld-space-s2); color: var(--ld-color-text-secondary); font-size: var(--ld-typography-size-caption1); }
+.modal input, .modal select { height: var(--ld-size-control-height); border-radius: var(--ld-radius-field); border: 1px solid var(--ld-color-glass-stroke); background: var(--ld-color-glass-overlay); color: var(--ld-color-text-primary); padding: 0 var(--ld-space-s5); outline: none; }
+.modal input:focus, .modal select:focus { box-shadow: 0 0 0 var(--ld-size-focus-ring-width) var(--ld-color-accent-focus-ring); }
+.modal-actions { display: flex; justify-content: flex-end; gap: var(--ld-space-s4); margin-top: var(--ld-space-s4); }

@@ -142,7 +142,7 @@ node services/identity/src/cli.mjs seed --db liquid_desk_identity
 | 阶段 | 交付 |
 | --- | --- |
 | IAM-1（本轮） | PostgreSQL 内核、API、11 测试、模块 manifest、页面提示词 |
-| IAM-2 | 参考控制台已渲染并接真实 API；生产级表单、Stitch 图替换、Electron 接入、E2E 待做 |
+| IAM-2 | 参考控制台已渲染并接真实 API，已打通邀请用户/建部门/建岗位/角色保存；完整编辑、Stitch 图替换、Electron 接入待做 |
 | IAM-3 | 邮件邀请/找回密码/MFA、限流/TLS/CORS、审计导出与保留期 |
 
 ## 10. 关联

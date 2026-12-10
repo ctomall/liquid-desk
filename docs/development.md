@@ -20,7 +20,7 @@ npm run gate                   # 契约门禁 + 模块校验 + stitch 自检
 npm run ota:test               # OTA 7/7
 npm run modules:validate       # 模块框架 + 11 变异
 npm run identity:test          # 身份/权限内核 11/11
-npm run identity:screenshots   # 参考控制台 10 张截图（需要 Chromium）
+npm run identity:screenshots   # 参考控制台 18 张截图（需要 Chromium）
 node scripts/create-module.mjs --self-test  # 模块生成器
 node ota/src/cli.mjs --help    # OTA 命令
 ```

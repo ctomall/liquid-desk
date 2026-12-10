@@ -3,6 +3,7 @@ const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 const state = {
   token: localStorage.getItem('ld.identity.token') || '',
   me: null,
+  myPermissions: [],
   company: null,
   users: [],
   userTotal: 0,
@@ -18,11 +19,16 @@ const state = {
   selectedRoleId: null,
   selectedUser: null,
   roleDraft: null,
+  roleDraftRoleId: null,
 };
 
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
 const fmt = (value) => value ? new Date(value).toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
 const initials = (name) => String(name || '?').trim().slice(0, 2).toUpperCase();
+
+function can(permission) {
+  return Boolean(state.me?.platformAdmin) || state.myPermissions.includes(permission);
+}
 
 function toast(message) {
   const el = $('#toast');
@@ -52,6 +58,90 @@ async function api(path, options = {}) {
   return body;
 }
 
+function openModal({ title, body, submitLabel = '保存', onSubmit }) {
+  const modal = $('#modal');
+  const form = $('#modal-form');
+  $('#toast').hidden = true;
+  $('#modal-title').textContent = title;
+  form.innerHTML = `${body}<div class="modal-actions"><button type="button" class="btn ghost" id="modal-cancel">取消</button><button type="submit" class="btn primary">${esc(submitLabel)}</button></div>`;
+  $('#modal-error').textContent = '';
+  modal.hidden = false;
+  const close = () => { modal.hidden = true; form.innerHTML = ''; };
+  $('#modal-close').onclick = close;
+  $('#modal-cancel').onclick = close;
+  form.onsubmit = async (event) => {
+    event.preventDefault();
+    $('#modal-error').textContent = '';
+    try {
+      await onSubmit(Object.fromEntries(new FormData(form)), close);
+    } catch (error) {
+      $('#modal-error').textContent = error.message;
+    }
+  };
+  setTimeout(() => form.querySelector('input, select')?.focus(), 20);
+}
+
+function deptOptions(selected = '') {
+  return `<option value="">未分配</option>${state.departments.map((department) => `<option value="${esc(department.id)}" ${department.id === selected ? 'selected' : ''}>${'　'.repeat(department.depth)}${esc(department.name)}</option>`).join('')}`;
+}
+
+function openInviteUser() {
+  const roles = state.roles.map((role) => `<option value="${esc(role.id)}">${esc(role.name)} · ${esc(role.code)}</option>`).join('');
+  openModal({
+    title: '邀请用户',
+    submitLabel: '创建用户',
+    body: `<label>姓名<input name="displayName" required maxlength="120" placeholder="例如：张伟" /></label>
+      <label>邮箱<input name="email" type="email" required placeholder="name@company.test" /></label>
+      <label>初始密码<input name="password" type="password" required minlength="8" placeholder="至少 8 位" /></label>
+      <label>部门<select name="departmentId">${deptOptions()}</select></label>
+      <label>角色<select name="roleId"><option value="">默认 member（基线只读）</option>${roles}</select></label>`,
+    onSubmit: async (data, close) => {
+      const payload = { displayName: data.displayName, email: data.email, password: data.password, departmentId: data.departmentId || null };
+      if (data.roleId) payload.roleIds = [data.roleId];
+      await api('/api/users', { method: 'POST', body: JSON.stringify(payload) });
+      close();
+      await boot();
+      navigate('users');
+      toast('用户已创建，审计已记录');
+    },
+  });
+}
+
+function openDepartment() {
+  openModal({
+    title: '新建部门',
+    submitLabel: '创建部门',
+    body: `<label>名称<input name="name" required maxlength="80" placeholder="例如：安全" /></label>
+      <label>code<input name="code" required placeholder="security" /></label>
+      <label>上级部门<select name="parentId"><option value="">根部门</option>${deptOptions()}</select></label>`,
+    onSubmit: async (data, close) => {
+      await api('/api/departments', { method: 'POST', body: JSON.stringify({ name: data.name, code: data.code, parentId: data.parentId || null }) });
+      close();
+      await boot();
+      navigate('org');
+      toast('部门已创建');
+    },
+  });
+}
+
+function openPosition() {
+  openModal({
+    title: '新建岗位',
+    submitLabel: '创建岗位',
+    body: `<label>名称<input name="name" required maxlength="80" placeholder="例如：安全工程师" /></label>
+      <label>code<input name="code" required placeholder="security-engineer" /></label>
+      <label>部门<select name="departmentId" required>${state.departments.map((department) => `<option value="${esc(department.id)}">${'　'.repeat(department.depth)}${esc(department.name)}</option>`).join('')}</select></label>
+      <label>级别<input name="level" value="P6" maxlength="20" /></label>`,
+    onSubmit: async (data, close) => {
+      await api('/api/positions', { method: 'POST', body: JSON.stringify({ name: data.name, code: data.code, departmentId: data.departmentId, level: data.level }) });
+      close();
+      await boot();
+      navigate('positions');
+      toast('岗位已创建');
+    },
+  });
+}
+
 function logout() {
   if (state.token) {
     fetch('/api/auth/logout', { method: 'POST', headers: { authorization: `Bearer ${state.token}` } }).catch(() => {});
@@ -76,6 +166,7 @@ async function boot() {
     api('/api/sessions').catch(() => ({ items: [], total: 0 })),
   ]);
   state.me = me.user;
+  state.myPermissions = me.permissions || [];
   state.company = company;
   state.users = users.items;
   state.userTotal = users.total;
@@ -86,7 +177,7 @@ async function boot() {
   state.audit = audit.items;
   state.sessions = sessions.items;
   state.userDetails = new Map((await Promise.all(users.items.map((user) => api(`/api/users/${user.id}`).catch(() => null)))).filter(Boolean).map((detail) => [detail.user.id, detail]));
-  state.selectedRoleId = state.roles.find((role) => role.code === 'owner')?.id || state.roles[0]?.id || null;
+  state.selectedRoleId = state.roles.find((role) => role.id === state.selectedRoleId)?.id || state.roles.find((role) => role.code === 'owner')?.id || state.roles[0]?.id || null;
   $('#login').hidden = true;
   $('#app').hidden = false;
   $('#me-name').textContent = state.me.displayName;
@@ -189,10 +280,11 @@ function renderUsers() {
     </tr>`).join('');
   $('#content').innerHTML = `
     <div class="card">
-      <div class="card-head"><div class="card-title">用户目录</div><div class="muted">${users.length} / ${state.userTotal} 人</div></div>
+      <div class="card-head"><div class="card-title">用户目录</div><div class="toolbar-actions"><span class="muted">${users.length} / ${state.userTotal} 人</span>${can('user:create') ? '<button id="invite-user" class="btn primary">邀请用户</button>' : ''}</div></div>
       <table><thead><tr><th>用户</th><th>部门</th><th>岗位</th><th>角色</th><th>状态</th><th>创建</th><th></th></tr></thead>
       <tbody>${rows || '<tr><td colspan="7" class="empty">没有匹配用户</td></tr>'}</tbody></table>
     </div>`;
+  $('#invite-user')?.addEventListener('click', openInviteUser);
   $$('[data-user]', $('#content')).forEach((element) => element.addEventListener('click', (event) => {
     event.stopPropagation();
     showUser(element.dataset.user);
@@ -204,25 +296,38 @@ function showUser(id) {
   if (!detail) return;
   const { user, roles, positions } = detail;
   $('#drawer').innerHTML = `
-    <div class="card-head"><h2>${esc(user.displayName)}</h2><button class="btn ghost" id="close-drawer">关闭</button></div>
+    <div class="card-head"><h2>${esc(user.displayName)}</h2><div class="toolbar-actions">${can('user:disable') && user.id !== state.me.id && user.status === 'active' ? '<button id="disable-user" class="btn ghost">停用</button>' : ''}<button class="btn ghost" id="close-drawer">关闭</button></div></div>
     <div class="muted">${esc(user.email)} · ${statusPill(user.status)}</div>
     <section><h3>组织</h3><div class="kv"><span>部门</span><span>${esc(deptName(user.departmentId))}</span><span>岗位</span><span>${positions.length ? positions.map((p) => esc(p.name)).join('、') : '未分配'}</span></div></section>
     <section><h3>角色与 scope</h3>${roles.length ? roles.map((role) => `<div class="perm"><span>${esc(role.name)} <code>${esc(role.code)}</code></span><span class="pill info">${role.scopeType === 'company' ? '公司' : `部门：${esc(deptName(role.scopeDepartmentId))}`}</span></div>`).join('') : '<div class="empty">未分配角色</div>'}</section>
     <section><h3>权限摘要</h3><div class="chips">${[...new Set(roles.flatMap((role) => state.roles.find((item) => item.id === role.roleId)?.permissions || []))].slice(0, 12).map((p) => `<span class="chip">${esc(p)}</span>`).join('') || '<span class="muted">由角色决定</span>'}</div></section>`;
   $('#drawer').hidden = false;
   $('#close-drawer').addEventListener('click', () => { $('#drawer').hidden = true; });
+  $('#disable-user')?.addEventListener('click', async () => {
+    try {
+      await api(`/api/users/${user.id}/disable`, { method: 'POST', body: '{}' });
+      $('#drawer').hidden = true;
+      await boot();
+      navigate('users');
+      toast('用户已停用，会话已撤销');
+    } catch (error) { toast(error.message); }
+  });
 }
 
 function renderRoles() {
   const role = state.roles.find((item) => item.id === state.selectedRoleId) || state.roles[0];
   if (!role) { $('#content').innerHTML = '<div class="empty">暂无角色</div>'; return; }
   state.selectedRoleId = role.id;
+  if (!state.roleDraft || state.roleDraftRoleId !== role.id) {
+    state.roleDraft = new Set(role.permissions);
+    state.roleDraftRoleId = role.id;
+  }
   const groups = new Map();
   for (const permission of state.permissions) {
     if (!groups.has(permission.group)) groups.set(permission.group, []);
     groups.get(permission.group).push(permission);
   }
-  const active = new Set(role.permissions);
+  const active = state.roleDraft;
   const matrix = [...groups.entries()].map(([group, permissions]) => `
     <div class="matrix-group"><h4>${esc(group)}</h4>
       ${permissions.map((permission) => `<div class="perm"><span>${esc(permission.name)} <code>${esc(permission.code)}</code></span><button class="toggle" aria-pressed="${active.has(permission.code)}" ${role.isSystem ? 'disabled' : ''} data-permission="${esc(permission.code)}"></button></div>`).join('')}
@@ -236,11 +341,26 @@ function renderRoles() {
     <div class="grid-3">
       <div class="card"><div class="card-head"><div class="card-title">角色</div><span class="muted">${state.roles.length}</span></div><div class="role-list">${list}</div></div>
       <div class="card" style="grid-column: span 2">
-        <div class="card-head"><div><div class="card-title">${esc(role.name)} <code>${esc(role.code)}</code></div><div class="muted">${esc(role.description)}</div></div><span class="pill ${role.isSystem ? 'info' : 'success'}">${role.isSystem ? '系统角色 · 只读' : '自定义角色'}</span></div>
+        <div class="card-head"><div><div class="card-title">${esc(role.name)} <code>${esc(role.code)}</code></div><div class="muted">${esc(role.description)}</div></div><div class="toolbar-actions"><span class="pill ${role.isSystem ? 'info' : 'success'}">${role.isSystem ? '系统角色 · 只读' : '自定义角色'}</span>${role.isSystem ? '' : '<button id="save-role" class="btn primary" disabled>保存权限</button>'}</div></div>
         <div class="matrix">${matrix}</div>
       </div>
     </div>`;
-  $$('[data-role]', $('#content')).forEach((element) => element.addEventListener('click', () => { state.selectedRoleId = element.dataset.role; renderRoles(); }));
+  $$('[data-role]', $('#content')).forEach((element) => element.addEventListener('click', () => { state.selectedRoleId = element.dataset.role; state.roleDraft = null; state.roleDraftRoleId = null; renderRoles(); }));
+  $$('[data-permission]', $('#content')).forEach((element) => element.addEventListener('click', () => {
+    const permission = element.dataset.permission;
+    if (state.roleDraft.has(permission)) state.roleDraft.delete(permission); else state.roleDraft.add(permission);
+    element.setAttribute('aria-pressed', String(state.roleDraft.has(permission)));
+    const save = $('#save-role'); if (save) save.disabled = false;
+  }));
+  $('#save-role')?.addEventListener('click', async () => {
+    try {
+      await api(`/api/roles/${role.id}/permissions`, { method: 'PUT', body: JSON.stringify({ permissions: [...state.roleDraft] }) });
+      await boot();
+      state.selectedRoleId = role.id;
+      navigate('roles');
+      toast('角色权限已保存，审计已记录');
+    } catch (error) { toast(error.message); }
+  });
 }
 
 function renderOrg() {
@@ -262,7 +382,7 @@ function renderOrg() {
   walk('root', 0);
   $('#content').innerHTML = `
     <div class="grid-2">
-      <div class="card"><div class="card-head"><div class="card-title">部门树</div><span class="muted">${state.departments.length} 个部门</span></div>${rows.join('') || '<div class="empty">暂无部门</div>'}</div>
+      <div class="card"><div class="card-head"><div class="card-title">部门树</div><div class="toolbar-actions"><span class="muted">${state.departments.length} 个部门</span>${can('department:create') ? '<button id="create-department" class="btn primary">新建部门</button>' : ''}</div></div>${rows.join('') || '<div class="empty">暂无部门</div>'}</div>
       <div class="card"><div class="card-head"><div class="card-title">组织规则</div><span class="pill success">已启用</span></div>
         <div class="perm"><span>部门 path 物化</span><span class="muted">支持子树 scope</span></div>
         <div class="perm"><span>移动部门</span><span class="muted">拒绝移动到子树</span></div>
@@ -270,6 +390,7 @@ function renderOrg() {
         <div class="perm"><span>岗位归属</span><span class="muted">必须属于部门</span></div>
       </div>
     </div>`;
+  $('#create-department')?.addEventListener('click', openDepartment);
 }
 
 function renderPositions() {
@@ -277,7 +398,8 @@ function renderPositions() {
   for (const detail of state.userDetails.values()) for (const position of detail.positions) counts.set(position.id, (counts.get(position.id) || 0) + 1);
   const rows = state.positions.map((position) => `
     <tr><td><strong>${esc(position.name)}</strong><small class="muted"> ${esc(position.code)}</small></td><td>${esc(deptName(position.departmentId))}</td><td><span class="chip">${esc(position.level)}</span></td><td>${counts.get(position.id) || 0} 人</td><td>${statusPill(position.status)}</td><td><button class="btn ghost">编辑</button></td></tr>`).join('');
-  $('#content').innerHTML = `<div class="card"><div class="card-head"><div class="card-title">岗位目录</div><div class="muted">${state.positions.length} 个岗位</div></div><table><thead><tr><th>岗位</th><th>部门</th><th>级别</th><th>在岗</th><th>状态</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="6" class="empty">暂无岗位</td></tr>'}</tbody></table></div>`;
+  $('#content').innerHTML = `<div class="card"><div class="card-head"><div class="card-title">岗位目录</div><div class="toolbar-actions"><div class="muted">${state.positions.length} 个岗位</div>${can('position:create') ? '<button id="create-position" class="btn primary">新建岗位</button>' : ''}</div></div><table><thead><tr><th>岗位</th><th>部门</th><th>级别</th><th>在岗</th><th>状态</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="6" class="empty">暂无岗位</td></tr>'}</tbody></table></div>`;
+  $('#create-position')?.addEventListener('click', openPosition);
 }
 
 function renderAudit() {
