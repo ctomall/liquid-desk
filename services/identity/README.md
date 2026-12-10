@@ -121,6 +121,10 @@ companies 1─* audit_logs
 | PATCH/DELETE | `/api/positions/:id` | position:update/delete |
 | GET | `/api/permissions` | permission:read |
 | GET | `/api/audit` | audit:read |
+| GET/POST | `/api/ai/sessions` | ai:read / ai:use |
+| GET | `/api/ai/models` | ai:read |
+| POST | `/api/ai/sessions/:id/messages` | ai:use |
+| GET | `/api/ai/usage` | ai:read |
 
 错误统一 `{error:{code,message,details?}}`；常见 code：`AUTH_INVALID`、`FORBIDDEN`、`VALIDATION`、`CONFLICT`、`ROLE_ESCALATION`、`LAST_OWNER`、`DEPARTMENT_CYCLE`、`DEPARTMENT_NOT_EMPTY`、`POSITION_ASSIGNED`。
 

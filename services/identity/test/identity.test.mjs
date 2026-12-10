@@ -395,3 +395,23 @@ test('forced password change: gate, change, revoke others, audit', async (t) => 
   assert.equal(failedAudit.status, 200);
   assert.ok(failedAudit.body.items.some((entry) => entry.action === 'auth.login.failed'));
 });
+
+
+test('AI kernel: models, session, mock run, usage', async (t) => {
+  const app = await setup();
+  t.after(app.close);
+  const models = await request(app.url, 'GET', '/api/ai/models', app.token);
+  assert.equal(models.status, 200);
+  assert.ok(models.body.some((model) => model.code === 'mock-echo'));
+  const created = await request(app.url, 'POST', '/api/ai/sessions', app.token, { title: 'AI smoke', modelId: 'ai-model-mock-echo' });
+  assert.equal(created.status, 201);
+  const sent = await request(app.url, 'POST', `/api/ai/sessions/${created.body.id}/messages`, app.token, { content: 'hello kernel' });
+  assert.equal(sent.status, 200);
+  assert.equal(sent.body.assistant.role, 'assistant');
+  const session = await request(app.url, 'GET', `/api/ai/sessions/${created.body.id}`, app.token);
+  assert.equal(session.status, 200);
+  assert.equal(session.body.messages.length, 2);
+  const usage = await request(app.url, 'GET', '/api/ai/usage', app.token);
+  assert.equal(usage.status, 200);
+  assert.ok(usage.body.runs >= 1);
+});

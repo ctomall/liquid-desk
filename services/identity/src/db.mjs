@@ -34,6 +34,9 @@ export const PERMISSIONS = [
   { code: 'audit:read', group: 'audit', name: '查看审计日志' },
   { code: 'permission:read', group: 'permission', name: '查看权限目录' },
   { code: 'session:revoke', group: 'session', name: '撤销会话' },
+  { code: 'ai:read', group: 'ai', name: '查看 AI 工作台' },
+  { code: 'ai:use', group: 'ai', name: '使用 AI 会话' },
+  { code: 'ai:manage', group: 'ai', name: '管理 AI 配置' },
 ];
 
 const ALL_COMPANY = PERMISSIONS.map((permission) => permission.code).filter((code) => code !== 'company:create');
@@ -248,6 +251,75 @@ export async function migrate(db) {
       created_at TIMESTAMPTZ NOT NULL
     );
 
+    CREATE TABLE IF NOT EXISTS ai_providers (
+      id TEXT PRIMARY KEY,
+      code TEXT NOT NULL UNIQUE,
+      name TEXT NOT NULL,
+      kind TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'active',
+      config_json TEXT NOT NULL DEFAULT '{}',
+      created_at TIMESTAMPTZ NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS ai_models (
+      id TEXT PRIMARY KEY,
+      provider_id TEXT NOT NULL REFERENCES ai_providers(id) ON DELETE CASCADE,
+      code TEXT NOT NULL,
+      display_name TEXT NOT NULL,
+      context_window INTEGER NOT NULL DEFAULT 0,
+      status TEXT NOT NULL DEFAULT 'active',
+      created_at TIMESTAMPTZ NOT NULL,
+      UNIQUE(provider_id, code)
+    );
+
+    CREATE TABLE IF NOT EXISTS ai_sessions (
+      id TEXT PRIMARY KEY,
+      company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      title TEXT NOT NULL,
+      model_id TEXT NOT NULL REFERENCES ai_models(id) ON DELETE RESTRICT,
+      status TEXT NOT NULL DEFAULT 'active',
+      created_at TIMESTAMPTZ NOT NULL,
+      updated_at TIMESTAMPTZ NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS ai_messages (
+      id TEXT PRIMARY KEY,
+      session_id TEXT NOT NULL REFERENCES ai_sessions(id) ON DELETE CASCADE,
+      role TEXT NOT NULL,
+      content TEXT NOT NULL,
+      tokens_in INTEGER NOT NULL DEFAULT 0,
+      tokens_out INTEGER NOT NULL DEFAULT 0,
+      created_at TIMESTAMPTZ NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS ai_runs (
+      id TEXT PRIMARY KEY,
+      session_id TEXT NOT NULL REFERENCES ai_sessions(id) ON DELETE CASCADE,
+      company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+      model_id TEXT NOT NULL REFERENCES ai_models(id) ON DELETE RESTRICT,
+      status TEXT NOT NULL,
+      prompt_tokens INTEGER NOT NULL DEFAULT 0,
+      completion_tokens INTEGER NOT NULL DEFAULT 0,
+      latency_ms INTEGER NOT NULL DEFAULT 0,
+      error TEXT,
+      created_at TIMESTAMPTZ NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS ai_usage (
+      id TEXT PRIMARY KEY,
+      company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      session_id TEXT REFERENCES ai_sessions(id) ON DELETE SET NULL,
+      prompt_tokens INTEGER NOT NULL DEFAULT 0,
+      completion_tokens INTEGER NOT NULL DEFAULT 0,
+      created_at TIMESTAMPTZ NOT NULL
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_ai_sessions_company_user ON ai_sessions(company_id, user_id, updated_at);
+    CREATE INDEX IF NOT EXISTS idx_ai_messages_session ON ai_messages(session_id, created_at);
+    CREATE INDEX IF NOT EXISTS idx_ai_runs_company ON ai_runs(company_id, created_at);
+    CREATE INDEX IF NOT EXISTS idx_ai_usage_company ON ai_usage(company_id, created_at);
     CREATE INDEX IF NOT EXISTS idx_users_company ON users(company_id);
     CREATE INDEX IF NOT EXISTS idx_departments_company_path ON departments(company_id, path);
     CREATE INDEX IF NOT EXISTS idx_positions_company_department ON positions(company_id, department_id);
@@ -258,6 +330,16 @@ export async function migrate(db) {
     ALTER TABLE users ADD COLUMN IF NOT EXISTS password_changed_at TIMESTAMPTZ;
   `);
   await seedPermissions(db);
+  await seedAi(db);
+  for (const company of await db.all('SELECT id FROM companies')) {
+    await seedCompanyRoles(db, company.id);
+  }
+}
+
+async function seedAi(db) {
+  const now = nowIso();
+  await db.run("INSERT INTO ai_providers(id, code, name, kind, status, config_json, created_at) VALUES ('ai-provider-mock','mock','Mock Provider','mock','active','{}',?) ON CONFLICT (code) DO NOTHING", [now]);
+  await db.run("INSERT INTO ai_models(id, provider_id, code, display_name, context_window, status, created_at) VALUES ('ai-model-mock-echo','ai-provider-mock','mock-echo','Mock Echo','8192','active',?) ON CONFLICT (provider_id, code) DO NOTHING", [now]);
 }
 
 export async function resetSchema(db) {

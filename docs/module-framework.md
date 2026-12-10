@@ -168,7 +168,7 @@ modules/<module-id>/
 ## 12. 验收与路线
 
 ```bash
-npm run modules:validate   # 5 示例模块 + 11 变异
+npm run modules:validate   # 6 示例模块 + 11 变异
 npm run modules:selftest   # validator + generator 自测
 npm run gate               # 契约 + 模块 + stitch 自检
 ```

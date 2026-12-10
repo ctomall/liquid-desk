@@ -28,7 +28,7 @@ Visual language: macOS 27 Liquid Glass, calm and precise. Use only the design sy
 
 Typography: SF Pro / PingFang SC; sizes 11/12/13/15/17/20/22/28/34. Radius: control 8, field 10, card 14, window 16, panel 18, modal 20. Shadows: window/panel/popover/control only. One glass root per window; no nested blur.
 
-Data realism: a B2B company with 42 users, 8 departments, 12 positions, 5 roles (owner, company_admin, hr_admin, auditor, member), 26 permissions. Use Chinese UI copy.
+Data realism: a B2B company with 42 users, 8 departments, 12 positions, 5 roles (owner, company_admin, hr_admin, auditor, member), 29 permissions. Use Chinese UI copy.
 
 Permission-aware UI: hide or disable actions the current role cannot perform, and show a short reason on hover/focus. Do not draw buttons that would 403.
 ```
@@ -136,7 +136,7 @@ Avoid: purple/pink gradients, neon glow, glassmorphism blobs, 3D objects, rainbo
 
 | 交付 | 路径 | 验收 |
 | --- | --- | --- |
-| 7 屏 × light/dark（至少 users/roles/audit 三态） | `stitch/identity/<screen>/<state>@2x.png` | 尺寸 2880×1800；token map 零漂移 |
+| 8 屏 × light/dark（至少 users/roles/audit 三态） | `stitch/identity/<screen>/<state>@2x.png` | 尺寸 2880×1800；token map 零漂移 |
 | 组件状态 | `stitch/identity/components/...` | 与 `handoffShots` 对齐 |
 | 标注 | `stitch/identity/annotations/<screen>.md` | token/权限态/字段/空错载三态写清 |
 | token 表 | `stitch/identity/tokens/token-map.json` | 25 色全量，零漂移 |

@@ -5,7 +5,8 @@
     "feature.sessions",
     "feature.insights",
     "theme.liquid",
-    "feature.identity"
+    "feature.identity",
+    "feature.ai"
   ],
   "notes": "示例模块清单：用于验证扩展点/依赖/权限；不是已实现代码。新增模块用 scripts/create-module.mjs。"
 }

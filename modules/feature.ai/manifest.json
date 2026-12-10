@@ -1,0 +1,23 @@
+{
+  "id": "feature.ai",
+  "name": "AI Workspace",
+  "version": "0.1.0",
+  "contractVersion": 2,
+  "kind": "feature",
+  "entry": { "main": "main/index.ts", "renderer": "renderer/index.tsx" },
+  "dependsOn": [{ "id": "core.workbench", "range": "^0.1.0" }],
+  "provides": ["ld.ai"],
+  "requires": ["ld.workbench"],
+  "activation": ["onDemand"],
+  "permissions": ["state:read", "state:write", "network", "ui:slot", "command:register"],
+  "contributes": {
+    "routes": [{ "id": "workspace", "role": "main", "loaderId": "ai.workspace" }],
+    "slots": [{ "id": "nav", "slot": "nav", "order": 40, "loaderId": "ai.nav" }],
+    "commands": [{ "id": "open", "title": "打开 AI 工作台", "shortcut": "Cmd+Shift+A", "loaderId": "ai.open" }],
+    "panels": [],
+    "settings": [],
+    "services": [{ "token": "ld.ai", "lifetime": "singleton" }],
+    "events": [{ "type": "ai.run.completed", "direction": "publish" }],
+    "windows": []
+  }
+}

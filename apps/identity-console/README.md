@@ -1,7 +1,7 @@
 # Identity Console（参考实现）
 
 > 这是接真实 PostgreSQL API 的**参考控制台**，不是 stitch 生成的图，也不是最终 Electron 窗口。
-> 用途：在 stitch 图回来前，先把 7 个页面的字段、层级、权限态和真实数据跑通，并留下可核对的截图。
+> 用途：在 stitch 图回来前，先把 8 个页面的字段、层级、权限态和真实数据跑通，并留下可核对的截图。
 
 ## 页面
 
@@ -14,6 +14,7 @@
 | 组织 | 部门树（path/depth）、人数、岗位数；组织规则 |
 | 岗位 | 岗位/部门/级别/在岗人数/状态 |
 | 审计 | 时间/操作人/动作/资源/IP；点击看 detail JSON |
+| AI | mock provider 会话、消息、工具目录、usage；不调用外部模型 |
 | 暗色 | `?theme=dark`，同一套 tokens |
 
 ## 运行
@@ -40,7 +41,7 @@ node scripts/render-identity-screenshots.mjs
 
 - 启动测试库 `liquid_desk_identity_test`，reset + seed demo（8 部门/8 岗位/9 成员/自定义角色）。
 - Chromium headless + Playwright core，1440×900 @2x。
-- 产物：`/storage/artifacts/pro/identity-console-20261210/screens/`，27 张（基础 10 张 + 邀请用户/用户创建后/自定义角色/权限保存后/部门弹窗/部门创建后/岗位弹窗/岗位创建后）。
+- 产物：`/storage/artifacts/pro/identity-console-20261210/screens/`，28 张（基础 10 张 + 邀请用户/用户创建后/自定义角色/权限保存后/部门弹窗/部门创建后/岗位弹窗/岗位创建后）。
 - 脚本断言：`scrollWidth === innerWidth`、无 console/page error、字体栈命中；当前结果 1440/1440、0 错误。
 
 ## 设计约束

@@ -147,7 +147,7 @@ function publicPosition(row) {
   };
 }
 
-async function audit(db, companyId, actorUserId, action, resourceType, resourceId, detail = {}, meta = {}) {
+export async function audit(db, companyId, actorUserId, action, resourceType, resourceId, detail = {}, meta = {}) {
   await db.run(
     'INSERT INTO audit_logs(id, company_id, actor_user_id, action, resource_type, resource_id, detail_json, ip, user_agent, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
     [newId(), companyId, actorUserId, action, resourceType, resourceId ?? null, JSON.stringify(detail), meta.ip ?? null, meta.userAgent ?? null, nowIso()],
@@ -176,7 +176,7 @@ async function hasRoleCode(db, companyId, userId, roleCode) {
   `, [userId, companyId, roleCode]));
 }
 
-async function assertAnyPermission(db, auth, permission) {
+export async function assertAnyPermission(db, auth, permission) {
   if (auth.platformAdmin) return;
   const rows = await permissionRows(db, auth.companyId, auth.userId);
   assert(rows.some((row) => row.code === permission), 403, 'FORBIDDEN', `缺少权限 ${permission}`);

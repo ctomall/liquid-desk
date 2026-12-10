@@ -46,6 +46,8 @@ import {
   updateUser,
 } from './core.mjs';
 
+import { createAiSession, getAiSession, getAiUsage, listAiModels, listAiSessions, listAiTools, sendAiMessage } from './ai.mjs';
+
 const MAX_BODY = 1024 * 1024;
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -145,6 +147,14 @@ const routes = [
   { method: 'POST', re: /^\/api\/positions$/, handler: async ({ db, auth, companyId, body, meta }) => created(await createPosition(db, auth, companyId, body, meta)) },
   { method: 'PATCH', re: /^\/api\/positions\/([^/]+)$/, handler: ({ db, auth, companyId, params, body, meta }) => updatePosition(db, auth, companyId, params[0], body, meta) },
   { method: 'DELETE', re: /^\/api\/positions\/([^/]+)$/, handler: ({ db, auth, companyId, params, meta }) => deletePosition(db, auth, companyId, params[0], meta) },
+
+  { method: 'GET', re: /^\/api\/ai\/models$/, handler: ({ db, auth }) => listAiModels(db, auth) },
+  { method: 'GET', re: /^\/api\/ai\/tools$/, handler: ({ db, auth }) => listAiTools(db, auth) },
+  { method: 'GET', re: /^\/api\/ai\/sessions$/, handler: ({ db, auth }) => listAiSessions(db, auth) },
+  { method: 'POST', re: /^\/api\/ai\/sessions$/, handler: async ({ db, auth, body }) => created(await createAiSession(db, auth, body)) },
+  { method: 'GET', re: /^\/api\/ai\/sessions\/([^/]+)$/, handler: ({ db, auth, params }) => getAiSession(db, auth, params[0]) },
+  { method: 'POST', re: /^\/api\/ai\/sessions\/([^/]+)\/messages$/, handler: ({ db, auth, params, body }) => sendAiMessage(db, auth, params[0], body) },
+  { method: 'GET', re: /^\/api\/ai\/usage$/, handler: ({ db, auth }) => getAiUsage(db, auth) },
 
   { method: 'GET', re: /^\/api\/sessions$/, handler: ({ db, auth, query }) => listSessions(db, auth, query) },
   { method: 'DELETE', re: /^\/api\/sessions\/([^/]+)$/, handler: ({ db, auth, companyId, params, meta }) => revokeSession(db, auth, companyId, params[0], meta) },

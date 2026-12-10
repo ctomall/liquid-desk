@@ -135,7 +135,7 @@ node services/identity/src/cli.mjs seed --db liquid_desk_identity
 
 覆盖：登录/登出/密码错误；多租户隔离；RBAC allow/deny；部门 scope；角色越权；组织 CRUD/移动/冲突；系统角色不可删；审计；密码 hash；会话过期；最后 owner/部门环/非空删除/岗位占用。
 
-**未执行：** macOS 真机、UI E2E、并发/压测、TLS/渗透测试；这些是 P1/P2 工作。会话列表/撤销与停用接口已纳入 13/13 测试。
+**未执行：** macOS 真机、UI E2E、并发/压测、TLS/渗透测试；这些是 P1/P2 工作。会话列表/撤销与停用接口已纳入 14/14 测试。
 
 ## 9. 分阶段
 

@@ -19,8 +19,8 @@ node --version                 # 必须 >= 22.18
 npm run gate                   # 契约门禁 + 模块校验 + stitch 自检
 npm run ota:test               # OTA 7/7
 npm run modules:validate       # 模块框架 + 11 变异
-npm run identity:test          # 身份/权限内核 13/13
-npm run identity:screenshots   # 参考控制台 27 张截图（需要 Chromium）
+npm run identity:test          # 身份/权限内核 14/14
+npm run identity:screenshots   # 参考控制台 28 张截图（需要 Chromium）
 node scripts/create-module.mjs --self-test  # 模块生成器
 node ota/src/cli.mjs --help    # OTA 命令
 ```
@@ -48,7 +48,7 @@ scripts/              token 生成、契约门禁、stitch 验收
 apps/desktop/.../generated/  tokens.css/ts/native（应用侧生成物）
 modules/               模块 manifest + 示例 + _template 脚手架
 services/identity/     公司/用户/角色/部门/岗位/权限内核（PostgreSQL）
-apps/identity-console/  参考控制台（真实 pg API；7 页 + 详情 + 暗色）
+apps/identity-console/  参考控制台（真实 pg API；8 页（含 AI）+ 详情 + 暗色）
 apps/desktop/           Electron 45.7 壳 + window-fsm + Xvfb 截图
 scripts/render-identity-screenshots.mjs  Chromium 实拍截图
 docs/                 文档入口、brief、评审、stitch、开发/质量
@@ -91,7 +91,7 @@ npm run identity:test
 ## 7. P1 从哪开始
 
 1. 在 `apps/desktop/` 初始化 Electron + React + TS + Vite（pnpm），并接入 `modules/registry.json` 的 build-time registry。
-2. Identity API 客户端接 `services/identity`，先做登录/用户/角色/组织/岗位/审计 7 页。
+2. Identity API 客户端接 `services/identity`，先做登录/用户/角色/组织/岗位/审计/AI 8 页。
 2. 接入 `contracts/generated/tokens.css` 与 `token-names.ts`，确保 UI 不硬编码视觉值。
 3. 建 `main/preload/renderer` 骨架，BrowserWindow 只由 `services/window-adapter` 创建。
 4. 接 dependency-cruiser + ESLint + typecheck；先拦种子违规，再写功能。

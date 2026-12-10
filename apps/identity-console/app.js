@@ -20,6 +20,7 @@ const state = {
   selectedUser: null,
   roleDraft: null,
   roleDraftRoleId: null,
+  ai: { models: [], sessions: [], tools: [], usage: null, active: null, messages: [] },
 };
 
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
@@ -218,6 +219,7 @@ const pageMeta = {
   org: ['组织', '部门树、负责人数与岗位'],
   positions: ['岗位', '岗位与在岗人数'],
   audit: ['审计', '登录与写操作审计'],
+  ai: ['AI', '模型、会话与工具的控制面'],
 };
 
 function navigate(page) {
@@ -227,7 +229,7 @@ function navigate(page) {
   $('#page-title').textContent = title;
   $('#page-sub').textContent = page === 'users' ? `${state.userTotal || 0} 位成员 · 部门与角色` : sub;
   $('#drawer').hidden = true;
-  const render = { overview: renderOverview, users: renderUsers, roles: renderRoles, org: renderOrg, positions: renderPositions, audit: renderAudit }[page] ?? renderOverview;
+  const render = { overview: renderOverview, users: renderUsers, roles: renderRoles, org: renderOrg, positions: renderPositions, audit: renderAudit, ai: renderAi }[page] ?? renderOverview;
   render();
 }
 
@@ -557,6 +559,84 @@ $('#change-password-form').addEventListener('submit', async (event) => {
   }
 });
 $('#change-logout').addEventListener('click', logout);
+
+async function loadAi() {
+  const [models, sessions, tools, usage] = await Promise.all([
+    api('/api/ai/models'), api('/api/ai/sessions'), api('/api/ai/tools').catch(() => []), api('/api/ai/usage').catch(() => null),
+  ]);
+  state.ai = { ...state.ai, models, sessions, tools, usage };
+  if (!state.ai.active && sessions[0]) await openAiSession(sessions[0].id);
+}
+
+async function openAiSession(id) {
+  const detail = await api(`/api/ai/sessions/${id}`);
+  state.ai.active = detail.session;
+  state.ai.messages = detail.messages;
+}
+
+async function renderAi() {
+  try {
+    if (!state.ai.models.length) await loadAi();
+    else if (!state.ai.active && state.ai.sessions[0]) await openAiSession(state.ai.sessions[0].id);
+  } catch (error) {
+    $('#content').innerHTML = `<div class="card"><div class="empty">${esc(error.message)}</div></div>`;
+    return;
+  }
+  const models = state.ai.models.map((model) => `<option value="${esc(model.id)}" ${state.ai.active?.modelId === model.id ? 'selected' : ''}>${esc(model.displayName)} · ${esc(model.provider.code)}</option>`).join('');
+  const sessions = state.ai.sessions.map((session) => `<button class="role-item ${state.ai.active?.id === session.id ? 'active' : ''}" data-ai-session="${esc(session.id)}"><span><strong>${esc(session.title)}</strong><small>${esc(session.modelCode || '')} · ${fmt(session.updatedAt)}</small></span></button>`).join('');
+  const messages = state.ai.messages.map((message) => `<div class="ai-msg ${message.role === 'user' ? 'ai-user' : 'ai-assistant'}"><div class="ai-meta">${message.role === 'user' ? '你' : 'Mock AI'} · ${fmt(message.createdAt)}</div><div>${esc(message.content)}</div></div>`).join('');
+  $('#content').innerHTML = `
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-head"><div class="card-title">AI 会话</div><button id="new-ai-session" class="btn primary">新会话</button></div>
+        <div class="role-list">${sessions || '<div class="empty">还没有 AI 会话</div>'}</div>
+        <div class="perm" style="margin-top:var(--ld-space-s4)"><span>Provider</span><span class="pill info">mock · 无外部调用</span></div>
+        <div class="perm"><span>工具</span><span class="muted">${state.ai.tools.length} 个只读工具</span></div>
+        <div class="perm"><span>Usage</span><span class="muted">${state.ai.usage ? `${state.ai.usage.runs} runs · ${state.ai.usage.promptTokens}/${state.ai.usage.completionTokens} tokens` : '—'}</span></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="card-title">${esc(state.ai.active?.title || '选择会话')}</div><div class="muted">${state.ai.active ? esc(state.ai.active.modelCode || '') : ''}</div></div>
+        <div class="ai-thread">${messages || '<div class="empty">新会话还没有消息</div>'}</div>
+        <div class="ai-compose"><textarea id="ai-input" rows="3" placeholder="向 AI 提问…（当前 mock adapter）"></textarea><button id="ai-send" class="btn primary">发送</button></div>
+        <div class="muted" style="margin-top:var(--ld-space-s3)">MOCK provider：不发起外部模型请求；真实 provider 需走 adapter。</div>
+      </div>
+    </div>`;
+  $$('[data-ai-session]', $('#content')).forEach((element) => element.addEventListener('click', async () => {
+    await openAiSession(element.dataset.aiSession);
+    renderAi();
+  }));
+  $('#new-ai-session')?.addEventListener('click', async () => {
+    const modelId = state.ai.models[0]?.id;
+    if (!modelId) { toast('没有可用模型'); return; }
+    const session = await api('/api/ai/sessions', { method: 'POST', body: JSON.stringify({ title: '新会话', modelId }) });
+    state.ai.active = session;
+    state.ai.messages = [];
+    await loadAi();
+    state.ai.active = session;
+    await openAiSession(session.id);
+    renderAi();
+  });
+  $('#ai-send')?.addEventListener('click', async () => {
+    const input = $('#ai-input');
+    const content = input.value.trim();
+    if (!content) return;
+    let session = state.ai.active;
+    if (!session) {
+      session = await api('/api/ai/sessions', { method: 'POST', body: JSON.stringify({ title: '新会话', modelId: state.ai.models[0].id }) });
+      state.ai.active = session;
+    }
+    input.disabled = true;
+    try {
+      await api(`/api/ai/sessions/${session.id}/messages`, { method: 'POST', body: JSON.stringify({ content }) });
+      await openAiSession(session.id);
+      await loadAi();
+      state.ai.active = (await api(`/api/ai/sessions/${session.id}`)).session;
+      await openAiSession(session.id);
+      renderAi();
+    } catch (error) { toast(error.message); }
+    finally { input.disabled = false; }
+  });
+}
 
 $('#login-form').addEventListener('submit', async (event) => {
   event.preventDefault();

@@ -144,6 +144,9 @@ async function main() {
     const passwordChangedPath = join(SCREENS, 'password-changed.png');
     await page.screenshot({ path: passwordChangedPath });
     screenshots.push(passwordChangedPath);
+    const aiModels = await api(started.url, 'GET', '/api/ai/models', seedResult.token);
+    const aiSession = await api(started.url, 'POST', '/api/ai/sessions', seedResult.token, { title: '身份权限助手', modelId: aiModels[0].id });
+    await api(started.url, 'POST', `/api/ai/sessions/${aiSession.id}/messages`, seedResult.token, { content: '列出当前公司的角色和用户，并说明权限边界。' });
     const layout = await page.evaluate(() => ({
       scrollWidth: document.documentElement.scrollWidth,
       innerWidth: window.innerWidth,
@@ -157,6 +160,7 @@ async function main() {
       ['org', () => page.click('[data-page="org"]')],
       ['positions', () => page.click('[data-page="positions"]')],
       ['audit', () => page.click('[data-page="audit"]')],
+      ['ai', () => page.click('[data-page="ai"]')],
     ];
     for (const [name, action] of shots) {
       await action();
@@ -235,7 +239,10 @@ async function main() {
     await page.screenshot({ path: deptDialogPath });
     screenshots.push(deptDialogPath);
     await page.click('#modal-form button[type=submit]');
-    await page.waitForFunction(() => document.querySelector('#modal')?.hidden === true);
+    await page.waitForFunction(() => document.querySelector('#modal')?.hidden === true, { timeout: 8000 }).catch(async (error) => {
+      console.error('DEPT_MODAL_ERROR', await page.locator('#modal-error').innerText());
+      throw error;
+    });
     await page.waitForFunction(() => document.body.innerText.includes('安全'));
     const orgCreatedPath = join(SCREENS, 'org-created.png');
     await page.screenshot({ path: orgCreatedPath });
@@ -260,7 +267,7 @@ async function main() {
     screenshots.push(positionsCreatedPath);
     const positions = await api(started.url, 'GET', '/api/positions', seedResult.token);
     if (!positions.items.some((position) => position.code === 'security-engineer')) throw new Error('UI 创建岗位未出现在 API');
-    const uiChecks = { forcedPasswordChange: true, userCreated: true, userEdited: true, roleAssigned: true, rolePermissionSaved: true, departmentCreated: true, departmentEdited: true, departmentMoved: true, departmentDeleted: true, positionCreated: true, positionEdited: true, positionDeleted: true, roleEdited: true, roleDeleted: true };
+    const uiChecks = { forcedPasswordChange: true, aiMock: true, userCreated: true, userEdited: true, roleAssigned: true, rolePermissionSaved: true, departmentCreated: true, departmentEdited: true, departmentMoved: true, departmentDeleted: true, positionCreated: true, positionEdited: true, positionDeleted: true, roleEdited: true, roleDeleted: true };
 
 
     // 编辑/删除岗位
