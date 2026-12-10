@@ -296,13 +296,15 @@ function showUser(id) {
   if (!detail) return;
   const { user, roles, positions } = detail;
   $('#drawer').innerHTML = `
-    <div class="card-head"><h2>${esc(user.displayName)}</h2><div class="toolbar-actions">${can('user:disable') && user.id !== state.me.id && user.status === 'active' ? '<button id="disable-user" class="btn ghost">停用</button>' : ''}<button class="btn ghost" id="close-drawer">关闭</button></div></div>
+    <div class="card-head"><h2>${esc(user.displayName)}</h2><div class="toolbar-actions">${can('user:update') ? '<button id="edit-user" class="btn ghost">编辑</button>' : ''}${can('user:assign_role') ? '<button id="assign-role" class="btn ghost">分配角色</button>' : ''}${can('user:disable') && user.id !== state.me.id && user.status === 'active' ? '<button id="disable-user" class="btn ghost">停用</button>' : ''}<button class="btn ghost" id="close-drawer">关闭</button></div></div>
     <div class="muted">${esc(user.email)} · ${statusPill(user.status)}</div>
     <section><h3>组织</h3><div class="kv"><span>部门</span><span>${esc(deptName(user.departmentId))}</span><span>岗位</span><span>${positions.length ? positions.map((p) => esc(p.name)).join('、') : '未分配'}</span></div></section>
     <section><h3>角色与 scope</h3>${roles.length ? roles.map((role) => `<div class="perm"><span>${esc(role.name)} <code>${esc(role.code)}</code></span><span class="pill info">${role.scopeType === 'company' ? '公司' : `部门：${esc(deptName(role.scopeDepartmentId))}`}</span></div>`).join('') : '<div class="empty">未分配角色</div>'}</section>
     <section><h3>权限摘要</h3><div class="chips">${[...new Set(roles.flatMap((role) => state.roles.find((item) => item.id === role.roleId)?.permissions || []))].slice(0, 12).map((p) => `<span class="chip">${esc(p)}</span>`).join('') || '<span class="muted">由角色决定</span>'}</div></section>`;
   $('#drawer').hidden = false;
   $('#close-drawer').addEventListener('click', () => { $('#drawer').hidden = true; });
+  $('#edit-user')?.addEventListener('click', () => openEditUser(detail));
+  $('#assign-role')?.addEventListener('click', () => openAssignRole(detail));
   $('#disable-user')?.addEventListener('click', async () => {
     try {
       await api(`/api/users/${user.id}/disable`, { method: 'POST', body: '{}' });
@@ -312,6 +314,52 @@ function showUser(id) {
       toast('用户已停用，会话已撤销');
     } catch (error) { toast(error.message); }
   });
+}
+
+function openEditUser(detail) {
+  const { user } = detail;
+  openModal({
+    title: '编辑用户',
+    submitLabel: '保存',
+    body: `<label>姓名<input name="displayName" required maxlength="120" value="${esc(user.displayName)}" /></label>
+      <label>状态<select name="status"><option value="active" ${user.status === 'active' ? 'selected' : ''}>正常</option><option value="disabled" ${user.status === 'disabled' ? 'selected' : ''}>停用</option></select></label>
+      <label>部门<select name="departmentId">${deptOptions(user.departmentId)}</select></label>`,
+    onSubmit: async (data, close) => {
+      await api(`/api/users/${user.id}`, { method: 'PATCH', body: JSON.stringify({ displayName: data.displayName, status: data.status, departmentId: data.departmentId || null }) });
+      close();
+      await boot();
+      navigate('users');
+      toast('用户已更新，审计已记录');
+    },
+  });
+}
+
+function openAssignRole(detail) {
+  const roleOptions = state.roles.map((role) => `<option value="${esc(role.id)}">${esc(role.name)} · ${esc(role.code)}</option>`).join('');
+  openModal({
+    title: '分配角色',
+    submitLabel: '分配',
+    body: `<label>角色<select name="roleId" required>${roleOptions}</select></label>
+      <label>scope<select name="scopeType"><option value="company">公司</option><option value="department">部门</option></select></label>
+      <label>部门（scope=department 时）<select name="scopeDepartmentId">${deptOptions()}</select></label>`,
+    onSubmit: async (data, close) => {
+      const payload = { roleId: data.roleId, scopeType: data.scopeType };
+      if (data.scopeType === 'department') {
+        if (!data.scopeDepartmentId) throw new Error('部门 scope 必须选部门');
+        payload.scopeDepartmentId = data.scopeDepartmentId;
+      }
+      await api(`/api/users/${detail.user.id}/roles`, { method: 'POST', body: JSON.stringify(payload) });
+      close();
+      await boot();
+      navigate('users');
+      toast('角色已分配，审计已记录');
+    },
+  });
+  const scope = $('#modal-form select[name=scopeType]');
+  const department = $('#modal-form select[name=scopeDepartmentId]');
+  const sync = () => { department.disabled = scope.value !== 'department'; department.style.opacity = scope.value === 'department' ? '1' : '0.45'; };
+  scope.addEventListener('change', sync);
+  sync();
 }
 
 function renderRoles() {
@@ -341,7 +389,7 @@ function renderRoles() {
     <div class="grid-3">
       <div class="card"><div class="card-head"><div class="card-title">角色</div><span class="muted">${state.roles.length}</span></div><div class="role-list">${list}</div></div>
       <div class="card" style="grid-column: span 2">
-        <div class="card-head"><div><div class="card-title">${esc(role.name)} <code>${esc(role.code)}</code></div><div class="muted">${esc(role.description)}</div></div><div class="toolbar-actions"><span class="pill ${role.isSystem ? 'info' : 'success'}">${role.isSystem ? '系统角色 · 只读' : '自定义角色'}</span>${role.isSystem ? '' : '<button id="save-role" class="btn primary" disabled>保存权限</button>'}</div></div>
+        <div class="card-head"><div><div class="card-title">${esc(role.name)} <code>${esc(role.code)}</code></div><div class="muted">${esc(role.description)}</div></div><div class="toolbar-actions"><span class="pill ${role.isSystem ? 'info' : 'success'}">${role.isSystem ? '系统角色 · 只读' : '自定义角色'}</span>${role.isSystem ? '' : '<button id="edit-role" class="btn ghost">编辑</button><button id="delete-role" class="btn ghost">删除</button><button id="save-role" class="btn primary" disabled>保存权限</button>'}</div></div>
         <div class="matrix">${matrix}</div>
       </div>
     </div>`;
@@ -352,6 +400,11 @@ function renderRoles() {
     element.setAttribute('aria-pressed', String(state.roleDraft.has(permission)));
     const save = $('#save-role'); if (save) save.disabled = false;
   }));
+  $('#edit-role')?.addEventListener('click', () => openEditRole(role));
+  $('#delete-role')?.addEventListener('click', async () => {
+    if (!window.confirm(`删除角色「${role.name}」？仍被用户使用时 API 会拒绝。`)) return;
+    try { await api(`/api/roles/${role.id}`, { method: 'DELETE' }); await boot(); navigate('roles'); toast('角色已删除'); } catch (error) { toast(error.message); }
+  });
   $('#save-role')?.addEventListener('click', async () => {
     try {
       await api(`/api/roles/${role.id}/permissions`, { method: 'PUT', body: JSON.stringify({ permissions: [...state.roleDraft] }) });
@@ -360,6 +413,14 @@ function renderRoles() {
       navigate('roles');
       toast('角色权限已保存，审计已记录');
     } catch (error) { toast(error.message); }
+  });
+}
+
+function openEditRole(role) {
+  openModal({
+    title: '编辑角色', submitLabel: '保存',
+    body: `<label>名称<input name="name" required value="${esc(role.name)}" /></label><label>描述<input name="description" value="${esc(role.description)}" maxlength="300" /></label>`,
+    onSubmit: async (data, close) => { await api(`/api/roles/${role.id}`, { method: 'PATCH', body: JSON.stringify({ name: data.name, description: data.description }) }); close(); await boot(); state.selectedRoleId = role.id; navigate('roles'); toast('角色已更新'); },
   });
 }
 
@@ -375,7 +436,7 @@ function renderOrg() {
     for (const department of (byParent.get(parentId) || []).sort((a, b) => a.createdAt.localeCompare(b.createdAt))) {
       const members = state.users.filter((user) => user.departmentId === department.id).length;
       const positions = state.positions.filter((position) => position.departmentId === department.id).length;
-      rows.push(`<div class="tree-row" style="padding-left:calc(var(--ld-space-s6) * ${depth + 1})"><span class="ico">▸</span><strong>${esc(department.name)}</strong><span class="muted">${esc(department.code)}</span><span class="count">${members} 人 · ${positions} 岗位</span></div>`);
+      rows.push(`<button type="button" class="tree-row" data-dept="${esc(department.id)}" style="padding-left:calc(var(--ld-space-s6) * ${depth + 1})"><span class="ico">▸</span><strong>${esc(department.name)}</strong><span class="muted">${esc(department.code)}</span><span class="count">${members} 人 · ${positions} 岗位</span></button>`);
       walk(department.id, depth + 1);
     }
   };
@@ -391,15 +452,59 @@ function renderOrg() {
       </div>
     </div>`;
   $('#create-department')?.addEventListener('click', openDepartment);
+  $$('[data-dept]', $('#content')).forEach((element) => element.addEventListener('click', () => showDepartment(element.dataset.dept)));
+}
+
+function showDepartment(id) {
+  $('#toast').hidden = true;
+  const department = state.departments.find((item) => item.id === id);
+  if (!department) return;
+  const members = state.users.filter((user) => user.departmentId === id);
+  const positions = state.positions.filter((position) => position.departmentId === id);
+  $('#drawer').innerHTML = `
+    <div class="card-head"><h2>${esc(department.name)}</h2><div class="toolbar-actions">${can('department:update') ? '<button id="edit-dept" class="btn ghost">编辑</button>' : ''}${can('department:move') ? '<button id="move-dept" class="btn ghost">移动</button>' : ''}${can('department:delete') ? '<button id="delete-dept" class="btn ghost">删除</button>' : ''}<button class="btn ghost" id="close-drawer">关闭</button></div></div>
+    <div class="muted">${esc(department.code)} · ${esc(department.status)}</div>
+    <section><h3>结构</h3><div class="kv"><span>path</span><span><code>${esc(department.path)}</code></span><span>depth</span><span>${department.depth}</span><span>成员</span><span>${members.length} 人</span><span>岗位</span><span>${positions.length} 个</span></div></section>
+    <section><h3>成员</h3>${members.length ? members.map((user) => `<div class="perm"><span>${esc(user.displayName)}</span><span class="muted">${esc(user.email)}</span></div>`).join('') : '<div class="empty">暂无成员</div>'}</section>`;
+  $('#drawer').hidden = false;
+  $('#close-drawer').addEventListener('click', () => { $('#drawer').hidden = true; });
+  $('#edit-dept')?.addEventListener('click', () => openModal({
+    title: '编辑部门', submitLabel: '保存',
+    body: `<label>名称<input name="name" required value="${esc(department.name)}" /></label><label>状态<select name="status"><option value="active" ${department.status === 'active' ? 'selected' : ''}>正常</option><option value="disabled" ${department.status === 'disabled' ? 'selected' : ''}>停用</option></select></label>`,
+    onSubmit: async (data, close) => { await api(`/api/departments/${department.id}`, { method: 'PATCH', body: JSON.stringify({ name: data.name, status: data.status }) }); close(); await boot(); navigate('org'); toast('部门已更新'); },
+  }));
+  $('#move-dept')?.addEventListener('click', () => {
+    const options = state.departments.filter((item) => !item.path.startsWith(department.path)).map((item) => `<option value="${esc(item.id)}">${'　'.repeat(item.depth)}${esc(item.name)}</option>`).join('');
+    openModal({ title: '移动部门', submitLabel: '移动', body: `<label>新上级<select name="parentId"><option value="">根部门</option>${options}</select></label>`,
+      onSubmit: async (data, close) => { await api(`/api/departments/${department.id}/move`, { method: 'POST', body: JSON.stringify({ parentId: data.parentId || null }) }); close(); await boot(); navigate('org'); toast('部门已移动'); } });
+  });
+  $('#delete-dept')?.addEventListener('click', async () => {
+    if (!window.confirm(`删除部门「${department.name}」？非空部门会被 API 拒绝。`)) return;
+    try { await api(`/api/departments/${department.id}`, { method: 'DELETE' }); $('#drawer').hidden = true; await boot(); navigate('org'); toast('部门已删除'); } catch (error) { toast(error.message); }
+  });
 }
 
 function renderPositions() {
   const counts = new Map();
   for (const detail of state.userDetails.values()) for (const position of detail.positions) counts.set(position.id, (counts.get(position.id) || 0) + 1);
   const rows = state.positions.map((position) => `
-    <tr><td><strong>${esc(position.name)}</strong><small class="muted"> ${esc(position.code)}</small></td><td>${esc(deptName(position.departmentId))}</td><td><span class="chip">${esc(position.level)}</span></td><td>${counts.get(position.id) || 0} 人</td><td>${statusPill(position.status)}</td><td><button class="btn ghost">编辑</button></td></tr>`).join('');
+    <tr><td><strong>${esc(position.name)}</strong><small class="muted"> ${esc(position.code)}</small></td><td>${esc(deptName(position.departmentId))}</td><td><span class="chip">${esc(position.level)}</span></td><td>${counts.get(position.id) || 0} 人</td><td>${statusPill(position.status)}</td><td><button class="btn ghost" data-edit-position="${esc(position.id)}">编辑</button><button class="btn ghost" data-delete-position="${esc(position.id)}">删除</button></td></tr>`).join('');
   $('#content').innerHTML = `<div class="card"><div class="card-head"><div class="card-title">岗位目录</div><div class="toolbar-actions"><div class="muted">${state.positions.length} 个岗位</div>${can('position:create') ? '<button id="create-position" class="btn primary">新建岗位</button>' : ''}</div></div><table><thead><tr><th>岗位</th><th>部门</th><th>级别</th><th>在岗</th><th>状态</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="6" class="empty">暂无岗位</td></tr>'}</tbody></table></div>`;
   $('#create-position')?.addEventListener('click', openPosition);
+  $$('[data-edit-position]', $('#content')).forEach((element) => element.addEventListener('click', () => openEditPosition(state.positions.find((position) => position.id === element.dataset.editPosition))));
+  $$('[data-delete-position]', $('#content')).forEach((element) => element.addEventListener('click', async () => {
+    const position = state.positions.find((item) => item.id === element.dataset.deletePosition);
+    if (!position || !window.confirm(`删除岗位「${position.name}」？被用户占用会被 API 拒绝。`)) return;
+    try { await api(`/api/positions/${position.id}`, { method: 'DELETE' }); await boot(); navigate('positions'); toast('岗位已删除'); } catch (error) { toast(error.message); }
+  }));
+}
+
+function openEditPosition(position) {
+  openModal({
+    title: '编辑岗位', submitLabel: '保存',
+    body: `<label>名称<input name="name" required value="${esc(position.name)}" /></label><label>级别<input name="level" value="${esc(position.level)}" maxlength="20" /></label><label>状态<select name="status"><option value="active" ${position.status === 'active' ? 'selected' : ''}>正常</option><option value="disabled" ${position.status === 'disabled' ? 'selected' : ''}>停用</option></select></label>`,
+    onSubmit: async (data, close) => { await api(`/api/positions/${position.id}`, { method: 'PATCH', body: JSON.stringify({ name: data.name, level: data.level, status: data.status }) }); close(); await boot(); navigate('positions'); toast('岗位已更新'); },
+  });
 }
 
 function renderAudit() {

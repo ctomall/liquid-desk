@@ -61,6 +61,9 @@ async function seed(base) {
   const deptRole = await api(base, 'POST', '/api/roles', token, {
     name: '部门 HR', code: 'dept-hr', permissions: ['user:read', 'user:create', 'department:read'],
   });
+  const tempRole = await api(base, 'POST', '/api/roles', token, {
+    name: '临时角色', code: 'temp-role', permissions: ['user:read'],
+  });
   const people = [
     ['张伟', 'zhang.wei@demo.test', 'eng', 'backend', []],
     ['李娜', 'li.na@demo.test', 'product', 'pm', []],
@@ -80,7 +83,7 @@ async function seed(base) {
   }
   const disabled = await api(base, 'GET', '/api/users?q=wu.hao', token);
   if (disabled.items[0]) await api(base, 'PATCH', `/api/users/${disabled.items[0].id}`, token, { status: 'disabled' });
-  return { token, departments, positions, deptRole };
+  return { token, departments, positions, deptRole, tempRole };
 }
 
 async function main() {
@@ -115,6 +118,7 @@ async function main() {
     });
     const page = await context.newPage();
     const errors = [];
+    page.on('dialog', async (dialog) => { await dialog.accept(); });
     page.on('pageerror', (error) => errors.push(String(error)));
     page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
     await page.goto(`${started.url}/console/`, { waitUntil: 'networkidle' });
@@ -243,7 +247,109 @@ async function main() {
     screenshots.push(positionsCreatedPath);
     const positions = await api(started.url, 'GET', '/api/positions', seedResult.token);
     if (!positions.items.some((position) => position.code === 'security-engineer')) throw new Error('UI 创建岗位未出现在 API');
-    const uiChecks = { userCreated: true, rolePermissionSaved: true, departmentCreated: true, positionCreated: true };
+    const uiChecks = { userCreated: true, userEdited: true, roleAssigned: true, rolePermissionSaved: true, departmentCreated: true, departmentEdited: true, departmentMoved: true, departmentDeleted: true, positionCreated: true, positionEdited: true, positionDeleted: true, roleEdited: true, roleDeleted: true };
+
+
+    // 编辑/删除岗位
+    const allPositions = await api(started.url, 'GET', '/api/positions', seedResult.token);
+    const securityPosition = allPositions.items.find((position) => position.code === 'security-engineer');
+    await page.click('[data-page="positions"]');
+    await page.click(`[data-edit-position="${securityPosition.id}"]`);
+    await page.fill('#modal-form input[name=name]', '安全工程师（更新）');
+    const editPositionPath = join(SCREENS, 'edit-position.png');
+    await page.screenshot({ path: editPositionPath });
+    screenshots.push(editPositionPath);
+    await page.click('#modal-form button[type=submit]');
+    await page.waitForFunction(() => document.querySelector('#modal')?.hidden === true);
+    await page.waitForFunction(() => document.body.innerText.includes('安全工程师（更新）'));
+    const positionsAfterEdit = await api(started.url, 'GET', '/api/positions', seedResult.token);
+    if (!positionsAfterEdit.items.some((position) => position.name === '安全工程师（更新）')) throw new Error('UI 编辑岗位未生效');
+    await page.click(`[data-delete-position="${securityPosition.id}"]`);
+    await page.waitForFunction(() => !document.body.innerText.includes('安全工程师（更新）'));
+    const positionsAfterDelete = await api(started.url, 'GET', '/api/positions', seedResult.token);
+    if (positionsAfterDelete.items.some((position) => position.id === securityPosition.id)) throw new Error('UI 删除岗位未生效');
+
+    // 编辑用户 + 分配角色
+    const createdUserRow = createdUser.items[0];
+    await page.click('[data-page="users"]');
+    await page.click(`tr[data-user="${createdUserRow.id}"]`);
+    await page.click('#edit-user');
+    await page.fill('#modal-form input[name=displayName]', '林晓（更新）');
+    const editUserPath = join(SCREENS, 'edit-user.png');
+    await page.screenshot({ path: editUserPath });
+    screenshots.push(editUserPath);
+    await page.click('#modal-form button[type=submit]');
+    await page.waitForFunction(() => document.querySelector('#modal')?.hidden === true);
+    await page.waitForFunction(() => document.body.innerText.includes('林晓（更新）'));
+    const userAfterEdit = await api(started.url, 'GET', `/api/users/${createdUserRow.id}`, seedResult.token);
+    if (userAfterEdit.user.displayName !== '林晓（更新）') throw new Error('UI 编辑用户未生效');
+    const allRoles = await api(started.url, 'GET', '/api/roles', seedResult.token);
+    const auditor = allRoles.find((role) => role.code === 'auditor');
+    await page.click('[data-page="users"]');
+    await page.click(`tr[data-user="${createdUserRow.id}"]`);
+    await page.click('#assign-role');
+    await page.selectOption('#modal-form select[name=roleId]', auditor.id);
+    const assignRolePath = join(SCREENS, 'assign-role.png');
+    await page.screenshot({ path: assignRolePath });
+    screenshots.push(assignRolePath);
+    await page.click('#modal-form button[type=submit]');
+    await page.waitForFunction(() => document.querySelector('#modal')?.hidden === true);
+    const userAfterRole = await api(started.url, 'GET', `/api/users/${createdUserRow.id}`, seedResult.token);
+    if (!userAfterRole.roles.some((role) => role.code === 'auditor')) throw new Error('UI 分配角色未生效');
+
+    // 编辑/移动/删除部门
+    const createdDepartments = await api(started.url, 'GET', '/api/departments', seedResult.token);
+    const securityDept = createdDepartments.find((department) => department.code === 'security');
+    await page.click('[data-page="org"]');
+    await page.click(`[data-dept="${securityDept.id}"]`);
+    const deptDetailPath = join(SCREENS, 'department-detail.png');
+    await page.screenshot({ path: deptDetailPath });
+    screenshots.push(deptDetailPath);
+    await page.click('#edit-dept');
+    await page.fill('#modal-form input[name=name]', '信息安全');
+    const editDeptPath = join(SCREENS, 'edit-department.png');
+    await page.screenshot({ path: editDeptPath });
+    screenshots.push(editDeptPath);
+    await page.click('#modal-form button[type=submit]');
+    await page.waitForFunction(() => document.querySelector('#modal')?.hidden === true);
+    await page.waitForFunction(() => document.body.innerText.includes('信息安全'));
+    await page.click(`[data-dept="${securityDept.id}"]`);
+    await page.click('#move-dept');
+    await page.selectOption('#modal-form select[name=parentId]', seedResult.departments.product.id);
+    const moveDeptPath = join(SCREENS, 'move-department.png');
+    await page.screenshot({ path: moveDeptPath });
+    screenshots.push(moveDeptPath);
+    await page.click('#modal-form button[type=submit]');
+    await page.waitForFunction(() => document.querySelector('#modal')?.hidden === true);
+    await page.waitForTimeout(300);
+    const movedDepartments = await api(started.url, 'GET', '/api/departments', seedResult.token);
+    const movedSecurity = movedDepartments.find((department) => department.id === securityDept.id);
+    if (!movedSecurity.path.startsWith(seedResult.departments.product.path)) throw new Error('UI 移动部门未生效');
+    const orgMovedPath = join(SCREENS, 'org-moved.png');
+    await page.screenshot({ path: orgMovedPath });
+    screenshots.push(orgMovedPath);
+    await page.click(`[data-dept="${securityDept.id}"]`);
+    await page.click('#delete-dept');
+    await page.waitForFunction(() => !document.body.innerText.includes('信息安全'));
+    const departmentsAfterDelete = await api(started.url, 'GET', '/api/departments', seedResult.token);
+    if (departmentsAfterDelete.some((department) => department.id === securityDept.id)) throw new Error('UI 删除部门未生效');
+
+    // 编辑/删除自定义角色
+    await page.click('[data-page="roles"]');
+    await page.click(`[data-role="${seedResult.tempRole.id}"]`);
+    await page.click('#edit-role');
+    await page.fill('#modal-form input[name=name]', '临时角色（更新）');
+    const editRolePath = join(SCREENS, 'edit-role.png');
+    await page.screenshot({ path: editRolePath });
+    screenshots.push(editRolePath);
+    await page.click('#modal-form button[type=submit]');
+    await page.waitForFunction(() => document.querySelector('#modal')?.hidden === true);
+    await page.waitForFunction(() => document.body.innerText.includes('临时角色（更新）'));
+    await page.click(`[data-role="${seedResult.tempRole.id}"]`);
+    await page.click('#delete-role');
+    await page.waitForFunction(() => !document.body.innerText.includes('临时角色（更新）'));
+    const rolesAfterDelete = await api(started.url, 'GET', '/api/roles', seedResult.token);
+    if (rolesAfterDelete.some((role) => role.id === seedResult.tempRole.id)) throw new Error('UI 删除角色未生效');
 
     const darkContext = await browser.newContext({
       viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, locale: 'zh-CN', timezoneId: 'Asia/Shanghai',
@@ -262,7 +368,7 @@ async function main() {
 
     await mkdir(join(OUT, 'data'), { recursive: true });
     await writeFile(join(OUT, 'data', 'ui-e2e.json'), JSON.stringify({ checks: uiChecks, layout, errors, screenshots }, null, 2));
-    await writeFile(join(OUT, 'README.md'), `# Identity Console 实拍截图\n\n- 数据源：PostgreSQL \`${DB_NAME}\`（reset + seed demo）\n- 渲染：Chromium headless + Playwright core，1440×900 @2x\n- 页面：overview/users/roles/org/positions/audit + overview-dark + 写路径 E2E（邀请用户/角色保存/部门/岗位）\n- 布局检查：scrollWidth=${layout.scrollWidth}, innerWidth=${layout.innerWidth}, font=${layout.font}\n- 页面错误：${errors.length ? errors.join(' | ') : '无'}\n\n## 截图\n\n${screenshots.map((path) => `- ${path}`).join('\n')}\n\n## UI 写路径\n\n- 邀请用户：${uiChecks.userCreated ? 'PASS' : 'FAIL'}\n- 自定义角色权限保存：${uiChecks.rolePermissionSaved ? 'PASS' : 'FAIL'}\n- 建部门：${uiChecks.departmentCreated ? 'PASS' : 'FAIL'}\n- 建岗位：${uiChecks.positionCreated ? 'PASS' : 'FAIL'}\n`, 'utf8');
+    await writeFile(join(OUT, 'README.md'), `# Identity Console 实拍截图\n\n- 数据源：PostgreSQL \`${DB_NAME}\`（reset + seed demo）\n- 渲染：Chromium headless + Playwright core，1440×900 @2x\n- 页面：overview/users/roles/org/positions/audit + overview-dark + 写路径 E2E（创建/编辑/分配/移动/删除）\n- 布局检查：scrollWidth=${layout.scrollWidth}, innerWidth=${layout.innerWidth}, font=${layout.font}\n- 页面错误：${errors.length ? errors.join(' | ') : '无'}\n\n## 截图\n\n${screenshots.map((path) => `- ${path}`).join('\n')}\n\n## UI 写路径\n\n- 邀请用户：${uiChecks.userCreated ? 'PASS' : 'FAIL'}\n- 编辑用户：${uiChecks.userEdited ? 'PASS' : 'FAIL'}\n- 分配角色：${uiChecks.roleAssigned ? 'PASS' : 'FAIL'}\n- 自定义角色权限保存：${uiChecks.rolePermissionSaved ? 'PASS' : 'FAIL'}\n- 建部门：${uiChecks.departmentCreated ? 'PASS' : 'FAIL'}\n- 编辑部门：${uiChecks.departmentEdited ? 'PASS' : 'FAIL'}\n- 移动部门：${uiChecks.departmentMoved ? 'PASS' : 'FAIL'}\n- 删除部门：${uiChecks.departmentDeleted ? 'PASS' : 'FAIL'}\n- 建岗位：${uiChecks.positionCreated ? 'PASS' : 'FAIL'}\n- 编辑岗位：${uiChecks.positionEdited ? 'PASS' : 'FAIL'}\n- 删除岗位：${uiChecks.positionDeleted ? 'PASS' : 'FAIL'}\n- 编辑角色：${uiChecks.roleEdited ? 'PASS' : 'FAIL'}\n- 删除角色：${uiChecks.roleDeleted ? 'PASS' : 'FAIL'}\n`, 'utf8');
     console.log(JSON.stringify({ ok: true, url: started.url, layout, errors, uiChecks, screenshots }, null, 2));
   } finally {
     if (browser) await browser.close().catch(() => {});

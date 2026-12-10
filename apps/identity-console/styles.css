@@ -182,7 +182,7 @@ tr.clickable:hover td { background: var(--ld-color-selection-fill); cursor: poin
 .toggle::after { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: var(--ld-radius-full); background: var(--ld-color-text-tertiary); }
 .toggle[aria-pressed="true"] { background: var(--ld-color-accent-fill); border-color: transparent; }
 .toggle[aria-pressed="true"]::after { left: 16px; background: var(--ld-color-accent-on); }
-.tree-row { display: flex; align-items: center; gap: var(--ld-space-s3); min-height: var(--ld-size-sidebar-item-height); padding: 0 var(--ld-space-s3); border-radius: var(--ld-radius-control); }
+.tree-row { border: 0; background: transparent; width: 100%; text-align: left; font: inherit; color: inherit; display: flex; align-items: center; gap: var(--ld-space-s3); min-height: var(--ld-size-sidebar-item-height); padding: 0 var(--ld-space-s3); border-radius: var(--ld-radius-control); }
 .tree-row:hover { background: var(--ld-color-selection-fill); }
 .tree-row .count { margin-left: auto; color: var(--ld-color-text-tertiary); font-size: var(--ld-typography-size-caption1); }
 .audit-detail { font-family: var(--ld-typography-family-mono); font-size: var(--ld-typography-size-caption2); white-space: pre-wrap; background: var(--ld-color-glass-fill); padding: var(--ld-space-s4); border-radius: var(--ld-radius-control); border: 1px solid var(--ld-color-glass-stroke); }

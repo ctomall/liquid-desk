@@ -340,3 +340,21 @@ test('console static assets are same-origin and path-safe', async (t) => {
   const traversal = await fetch(`${app.url}/console/%2e%2e/package.json`);
   assert.equal(traversal.status, 404);
 });
+
+
+test('custom role edit allows empty description and delete', async (t) => {
+  const app = await setup();
+  t.after(app.close);
+  const role = await request(app.url, 'POST', '/api/roles', app.token, {
+    name: 'Temp Role', code: 'temp-role', permissions: ['user:read'],
+  });
+  assert.equal(role.status, 201);
+  const patched = await request(app.url, 'PATCH', `/api/roles/${role.body.id}`, app.token, {
+    name: 'Temp Role 2', description: '',
+  });
+  assert.equal(patched.status, 200);
+  assert.equal(patched.body.name, 'Temp Role 2');
+  assert.equal(patched.body.description, '');
+  const deleted = await request(app.url, 'DELETE', `/api/roles/${role.body.id}`, app.token);
+  assert.equal(deleted.status, 200);
+});

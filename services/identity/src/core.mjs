@@ -596,7 +596,7 @@ export async function updateRole(db, auth, id, input, meta = {}) {
   const role = await roleRow(db, auth.companyId, id);
   assert(!role.is_system, 409, 'SYSTEM_ROLE_IMMUTABLE', '系统角色不可编辑');
   const name = input.name !== undefined ? text(input.name, 'name', { min: 1, max: 80 }) : role.name;
-  const description = input.description !== undefined ? text(input.description, 'description', { max: 300 }) : role.description;
+  const description = input.description !== undefined ? text(input.description, 'description', { min: 0, max: 300 }) : role.description;
   await db.run('UPDATE roles SET name = ?, description = ?, updated_at = ? WHERE id = ?', [name, description, nowIso(), id]);
   await audit(db, auth.companyId, auth.userId, 'role.update', 'role', id, { name, description }, meta);
   return publicRole(db, await roleRow(db, auth.companyId, id));

@@ -50,7 +50,7 @@ npm run gate
 [5/10] 对比度门禁 PASS 19 pairs × 6 wallpapers × 2 themes
 [7/10] UI 契约 PASS 14 components
 [9/10] 窗口 FSM PASS 32 transitions
-[11/11] 变异自检 PASS 12/12
+[12/12] 变异自检 PASS 12/12
 CONTRACT VALIDATION PASS
 STITCH HANDOFF SELF-TEST PASS (7/7)
 npm run ota:test → tests 7 / pass 7
@@ -111,8 +111,8 @@ npm run ota:test → tests 7 / pass 7
 | D12 | 文档无 owner/updated 元数据 | 过期无人认领 | 建议随 H-26 一起做 |
 | D13 | 未单列“桌面 vs 网页”产品形态 | 读者误以为是网页系统 | **本次修复**：product-form.md + H-27 |
 | D14 | 无“后期加模块”框架/示例/生成器 | 每加功能都可能改 core | **本次新增**：module-framework + 5 示例 + 校验/生成器；app 接入待 P1 |
-| D15 | 无身份/权限内核与公司/部门/岗位模型 | 页面只能画壳，权限不可执行 | **本次新增**：services/identity + 11 测试 + 7 页提示词；UI 接入待 IAM-2 |
-| D16 | 只有提示词，没有可看的真实页面 | stitch 未回时无法验证布局/权限态 | **本次新增**：apps/identity-console + 18 张 Chromium 截图 + 邀请/建部门/建岗位/角色保存写路径；Stitch 图/完整编辑仍 PENDING |
+| D15 | 无身份/权限内核与公司/部门/岗位模型 | 页面只能画壳，权限不可执行 | **本次新增**：services/identity + 12 测试 + 7 页提示词；UI 接入待 IAM-2 |
+| D16 | 只有提示词，没有可看的真实页面 | stitch 未回时无法验证布局/权限态 | **本次新增**：apps/identity-console + 26 张 Chromium 截图 + 邀请/建部门/建岗位/角色保存写路径；Stitch 图/完整编辑仍 PENDING |
 
 ## 4. 验收结论
 

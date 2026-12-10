@@ -23,8 +23,8 @@
 | [review-record](review/review-record.md) | **CONDITIONAL** | 三份独立评审、hash 基线、未关闭条件 |
 | [product-form](product-form.md) | 说明文档 | 桌面 Electron，不是浏览器网页系统；H-27 待确认 |
 | [module-framework](module-framework.md) | **框架 v1 可执行** | 5 示例模块 / 8 扩展点 / 11 变异 / 生成器；app 接入待 P1 |
-| [identity 内核](identity/system-design.md) | **内置可执行** | 公司/用户/角色/部门/岗位/权限/审计；11/11 测试；页面提示词 PENDING |
-| [identity 控制台](../apps/identity-console/README.md) | **参考实现已渲染** | 7 页 + 用户/审计详情 + 暗色；18 张实拍截图；Stitch 图仍 PENDING |
+| [identity 内核](identity/system-design.md) | **内置可执行** | 公司/用户/角色/部门/岗位/权限/审计；12/12 测试；页面提示词 PENDING |
+| [identity 控制台](../apps/identity-console/README.md) | **参考实现已渲染** | 7 页 + 用户/审计详情 + 暗色；26 张实拍截图；Stitch 图仍 PENDING |
 | [architect-draft](brief/architect-draft.md) | 附录/历史稿 | 已被 brief 合并；技术栈以 brief 的 Electron 45.x 为准 |
 | [contracts/README](../contracts/README.md) | 可执行 | 150 tokens / 14 组件 / 19 对比度对 / 32 转移 |
 | [stitch handoff](stitch/handoff-manifest.md) | 契约就绪 / 视觉 **PENDING** | stitch 尚未交付图；验收器 7/7 自检 |
@@ -36,7 +36,7 @@
 ## 3. 命令（先跑，再看文档）
 
 ```bash
-npm run gate        # token 漂移 + 契约门禁 + 模块校验 + identity 11/11 + stitch 7/7
+npm run gate        # token 漂移 + 契约门禁 + 模块校验 + identity 12/12 + stitch 7/7
 npm run ota:test    # OTA manifest/签名/客户端 7/7
 node ota/src/cli.mjs --help
 ```
@@ -59,7 +59,7 @@ node ota/src/cli.mjs --help
 - **C3**：威胁模型/认证/密钥文档未写；安全验收不能签字。
 - **H-25/H-26**：token slot 语义角色、未引用 token 审计、doc-ref lint 未落。
 - **模块框架**：契约/校验/生成器已落；app 的 build-time registry 与 loaders 接入待 P1（不是文档缺口）。
-- **Identity 页面**：参考控制台已接真实 pg API 并渲染出 18 张截图；Stitch 图仍未交付，生产级表单/Electron 接入待 IAM-2。
+- **Identity 页面**：参考控制台已接真实 pg API 并渲染出 26 张截图；Stitch 图仍未交付，生产级表单/Electron 接入待 IAM-2。
 - **stitch**：视觉稿/切图未交付；当前只有契约、prompt、验收器。
 - **OTA**：无 app 构建/签名/公证；GitHub Actions workflow 因 token 无 `workflow` scope 未激活，模板在 `ota/release-ota.workflow.yml`。
 

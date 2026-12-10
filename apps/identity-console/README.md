@@ -40,7 +40,7 @@ node scripts/render-identity-screenshots.mjs
 
 - 启动测试库 `liquid_desk_identity_test`，reset + seed demo（8 部门/8 岗位/9 成员/自定义角色）。
 - Chromium headless + Playwright core，1440×900 @2x。
-- 产物：`/storage/artifacts/pro/identity-console-20261210/screens/`，18 张（基础 10 张 + 邀请用户/用户创建后/自定义角色/权限保存后/部门弹窗/部门创建后/岗位弹窗/岗位创建后）。
+- 产物：`/storage/artifacts/pro/identity-console-20261210/screens/`，26 张（基础 10 张 + 邀请用户/用户创建后/自定义角色/权限保存后/部门弹窗/部门创建后/岗位弹窗/岗位创建后）。
 - 脚本断言：`scrollWidth === innerWidth`、无 console/page error、字体栈命中；当前结果 1440/1440、0 错误。
 
 ## 设计约束
@@ -52,8 +52,8 @@ node scripts/render-identity-screenshots.mjs
 
 ## 当前边界
 
-- 已实现写路径：邀请用户、新建部门、新建岗位、自定义角色权限保存、停用用户。
-- 未实现：编辑用户、移动部门、编辑/删除岗位、编辑/删除角色、给已有用户分配角色、分页/完整筛选。
+- 已实现写路径：邀请/编辑用户、分配角色、停用用户、新建/编辑/移动/删除部门、新建/编辑/删除岗位、保存/编辑/删除自定义角色。
+- 未实现：移除用户角色、角色 scope 变更、部门负责人字段、分页/完整筛选、Electron 打包。
 - 自定义角色矩阵可保存；系统角色只读。
 - 不是 Electron 打包；没有窗口 FSM/多窗口；不替代 `docs/stitch/` 的正式图。
 - stitch 图仍未生成；在 stitch 回来后，以 `docs/stitch/identity-prompts.md` 的交付路径替换视觉，不改 API 契约。
