@@ -109,6 +109,7 @@ npm run ota:test → tests 7 / pass 7
 | D10 | OTA workflow 未激活 | 不能自动发布 | OPEN（token `workflow` scope） |
 | D11 | H 表 owner 是角色非实名 | C6 会签未完成 | OPEN C6 |
 | D12 | 文档无 owner/updated 元数据 | 过期无人认领 | 建议随 H-26 一起做 |
+| D13 | 未单列“桌面 vs 网页”产品形态 | 读者误以为是网页系统 | **本次修复**：product-form.md + H-27 |
 
 ## 4. 验收结论
 

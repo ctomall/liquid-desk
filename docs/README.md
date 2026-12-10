@@ -1,6 +1,7 @@
 # 文档入口（Documentation Map）
 
-> 先看这一页，再按角色进入。本文档集是 **设计/契约交付**，不是可运行应用的完成报告。
+> 先看这一页，再按角色进入。**当前设计的是桌面应用（Electron），不是浏览器网页系统**；边界见 [product-form](product-form.md)。
+> 本文档集是 **设计/契约交付**，不是可运行应用的完成报告。
 > 单一事实源：契约以 `contracts/tokens.json` 为准；评审结论以 `docs/review/review-record.md` 为准；OTA 以 `ota/README.md` 为准。
 
 ## 1. 按角色读
@@ -18,8 +19,9 @@
 
 | 文档 | 状态 | 说明 |
 | --- | --- | --- |
-| [engineering-brief](brief/engineering-brief.md) | **CONDITIONAL v0.2.0** | 六段设计 + P0 处置 + C1–C7；不是 PASS |
+| [engineering-brief](brief/engineering-brief.md) | **CONDITIONAL v0.2.1** | 六段设计 + P0 处置 + C1–C7；v0.2.1 仅文档澄清 |
 | [review-record](review/review-record.md) | **CONDITIONAL** | 三份独立评审、hash 基线、未关闭条件 |
+| [product-form](product-form.md) | 说明文档 | 桌面 Electron，不是浏览器网页系统；H-27 待确认 |
 | [architect-draft](brief/architect-draft.md) | 附录/历史稿 | 已被 brief 合并；技术栈以 brief 的 Electron 45.x 为准 |
 | [contracts/README](../contracts/README.md) | 可执行 | 150 tokens / 14 组件 / 19 对比度对 / 32 转移 |
 | [stitch handoff](stitch/handoff-manifest.md) | 契约就绪 / 视觉 **PENDING** | stitch 尚未交付图；验收器 7/7 自检 |
@@ -49,6 +51,7 @@ node ota/src/cli.mjs --help
 
 ## 5. 当前明确的缺口
 
+- **H-27**：产品形态（桌面 vs 网页）待拍板；默认桌面，改 Web 需重写窗口/OTA 契约。
 - **C1**：`contracts/{ipc,module,errors,state}.ts` 与 gate 扩展未落；brief 只有元数据表。
 - **C3**：威胁模型/认证/密钥文档未写；安全验收不能签字。
 - **H-25/H-26**：token slot 语义角色、未引用 token 审计、doc-ref lint 未落。

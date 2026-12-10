@@ -1,6 +1,6 @@
 # 技术评审记录
 
-> **状态：CONDITIONAL（有条件通过）— v0.2.0 处置稿，尚未重新送审。**
+> **状态：CONDITIONAL（有条件通过）— v0.2.1 文档澄清稿；v0.2.0 评审基线不变，尚未重新送审。**
 > 评审对象：LiquidDesk 工程 brief v0.1.0（评审基线）→ v0.2.0（处置稿）、契约层、stitch 交付契约。
 > 评审团：Technical Review Team（Software Architect / Application Security Engineer / Reality Checker），三份独立结论已回。
 > 结论：**没有一份评审给出 PASS；本记录不把 CONDITIONAL 写成 PASS。** P0 已处置，C1–C7 未关闭前不签字。
@@ -14,7 +14,8 @@
 | 基线 | 对象 | sha256 | 说明 |
 | --- | --- | --- | --- |
 | **v0.1.0 评审基线** | `docs/brief/engineering-brief.md` | `55965e0396f3fed71f8d92d04a4a6e8bfdb0d69f7e02b8342e06a55158b15e61` | 架构评审实际读取的版本（含评审中追加的 §3.5.1） |
-| **v0.2.0 处置基线** | `docs/brief/engineering-brief.md` | `7fc04887f3a85bed326c174d7f4b1007038e3a5ec540c8d507a51e4febed2a71` | 本记录落盘时的 brief；P0 修复与 C1–C7 已写入 |
+| **v0.2.0 处置基线** | `docs/brief/engineering-brief.md` | `7fc04887f3a85bed326c174d7f4b1007038e3a5ec540c8d507a51e4febed2a71` | 评审处置稿；P0 修复与 C1–C7 已写入 |
+| **v0.2.1 文档澄清** | `docs/brief/engineering-brief.md` | `24122db27f88c376ee0c0e0dd60e5e2059afc52ae2c4e91b9f82d8b79ae8facc` | 2026-12-10：新增产品形态行 + H-27；不改契约/运行时；v0.2.0 仍是评审基线 |
 | v0.2.0 处置基线 | `contracts/tokens.json` | `61986ea0820944aad845efda7adcea728078442f3cd5890ff677f3b06be601f9` | 150 tokens / contractVersion 2 |
 | v0.2.0 处置基线 | `contracts/contrast.contract.json` | `8f6863a08e0fc9f5d9208310ccaf7407afdfcb99d4d4e656258e324a77c5723d` | 19 pairs / 3 exemptions |
 | v0.2.0 处置基线 | `contracts/ui-contract.ts` | `a0e546e34d609587aebd2c2b21819d6154dca4888463a7cf086074bd1d4b64d0` | 14 components |
@@ -23,7 +24,7 @@
 | v0.2.0 工具基线 | `scripts/validate-contracts.mjs` | `0bfa6051135f658ead90242151c701f647e90517b89dc4c754fb93f06acd3cb1` | 10 类门禁 / 12 变异 |
 | v0.2.0 工具基线 | `scripts/check-stitch-handoff.mjs` | `a014405a84e7183589c2a06d999ef27053bb60f19641433476b4aa4081ee9ef1` | 7 类 stitch 变异 |
 
-**v0.2.0 尚未重新送审。** 上述 hash 是“处置后签字对象”的候选基线；C6 要求评审团对 v0.2.0 hash 复核后，才能把本记录改为 PASS。任何后续语义改动必须升 v0.2.x、重跑 `npm run gate` 并更新本表。
+**v0.2.1 尚未重新送审。** v0.2.0 是评审基线，v0.2.1 只是产品形态/H-27 的文档澄清（不改契约/运行时）；C6 仍要求对当前 hash 复核后才能改 PASS。任何后续语义改动必须升 v0.2.x、重跑 `npm run gate` 并更新本表。
 
 ---
 

@@ -1,7 +1,7 @@
 # LiquidDesk 工程 Brief
 
 > 模块化 · 视觉契约化 · 桌面窗口式 · macOS 27 透明液态玻璃
-> 版本 **0.2.0（评审处置稿）** · 2026-12-10 · 作者：Backend Architect（受 lead 委派）· 评审：Technical Review Team（架构 / 安全 / 验收边界）
+> 版本 **0.2.1（文档澄清稿）** · 2026-12-10 · 作者：Backend Architect（受 lead 委派）· 评审：Technical Review Team（架构 / 安全 / 验收边界）
 > 完整架构论证见 [`architect-draft.md`](architect-draft.md)；契约代码见 [`contracts/`](../../contracts/README.md)。
 
 | 项 | 内容 |
@@ -28,6 +28,7 @@
 | 目标平台 | macOS 26+ 作为 L1 材质基线；**“macOS 27 液态玻璃”是视觉目标，不是已确认的公开 API** | [待确认 H-02] |
 | 最低系统 | macOS 26 [待确认]；L0 可在更低版本完整可用 | [待确认 H-02] |
 | 窗口形态 | 主窗口（单实例）+ 可停靠面板（窗口内 dock，可拆出为独立窗口）+ 模态对话框 + utility | 已定 |
+| 产品形态 | **桌面应用（Electron）**：renderer 用 Web 技术渲染，但不是浏览器网页/SaaS；窗口 chrome、vibrancy、安装/OTA 都是桌面能力 | 已定；H-27 待确认是否改为 Web |
 | 仓库路径 | `/home/pro/cto-crm`（业务代码为空，greenfield；已有契约/脚本/文档） | 已核实 |
 | 入口文件（规划） | `apps/desktop/src/main/bootstrap.ts` → `preload/index.ts` → `renderer/bootstrap.tsx` | P1 创建 |
 | 现有组件目录 | 无；现有可执行资产为 `contracts/`、`scripts/`、生成物 | 已核实 |
@@ -793,6 +794,7 @@ node --no-warnings scripts/check-stitch-handoff.mjs --self-test  # 验收器自�
 | **H-24** | 精确版本锁定：Electron / React / TS minor | 构建可复现 | 架构 owner | 2026-12-11 |
 | **H-25** | token slot 语义角色 + 未引用 token 审计（行高/缓动/字体等） | 防止把 text token 填进 surface、59/150 未引用 | lead | 2026-12-18 |
 | **H-26** | doc-ref lint：token 名、章节引用、重复类型名 | 防止附录/正文再次漂移 | lead | 2026-12-12 |
+| **H-27** | 产品形态确认：桌面 Electron vs 网页系统；若改 Web，需重写窗口/布局/OTA 契约 | 影响整个架构与验收 | 产品 owner + 架构 | 2026-12-11 |
 
 > “负责人”是角色而非实名；评审会逐项会签。H-05/H-14 已关闭；H-17/H-18/H-19 是安全评审的关闭条件，未关闭前不得进入 P1 安全实现；H-20 涉及 `git init`/CI，需用户授权后执行。
 
