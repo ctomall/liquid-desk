@@ -5,6 +5,7 @@ contextBridge.exposeInMainWorld('desktop', {
   toggleMaximize: () => ipcRenderer.send('window:action', 'maximize'),
   close: () => ipcRenderer.send('window:action', 'close'),
   getState: () => ipcRenderer.invoke('window:get-state'),
+  openModule: (module) => ipcRenderer.invoke('window:open-module', module),
   checkUpdate: () => ipcRenderer.invoke('update:check'),
   downloadUpdate: () => ipcRenderer.invoke('update:download'),
   getUpdateState: () => ipcRenderer.invoke('update:get-state'),

@@ -23,6 +23,11 @@ const state = {
   ai: { models: [], sessions: [], tools: [], usage: null, active: null, messages: [] },
 };
 
+const desktopParams = new URLSearchParams(location.search);
+const initialModule = desktopParams.get('module');
+const MODULES = new Set(['overview', 'users', 'roles', 'org', 'positions', 'audit', 'ai']);
+if (window.desktop && MODULES.has(initialModule)) state.page = initialModule;
+
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
 const fmt = (value) => value ? new Date(value).toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
 const initials = (name) => String(name || '?').trim().slice(0, 2).toUpperCase();
@@ -228,6 +233,7 @@ function navigate(page) {
   const [title, sub] = pageMeta[page] ?? pageMeta.overview;
   $('#page-title').textContent = title;
   $('#page-sub').textContent = page === 'users' ? `${state.userTotal || 0} 位成员 · 部门与角色` : sub;
+  if (window.desktop) { $('.window-title').textContent = `LiquidDesk · ${title}`; document.title = `LiquidDesk · ${title}`; }
   $('#drawer').hidden = true;
   const render = { overview: renderOverview, users: renderUsers, roles: renderRoles, org: renderOrg, positions: renderPositions, audit: renderAudit, ai: renderAi }[page] ?? renderOverview;
   render();
@@ -653,7 +659,7 @@ $('#login-form').addEventListener('submit', async (event) => {
 $('#logout').addEventListener('click', logout);
 $('#refresh').addEventListener('click', async () => { try { await boot(); toast('已刷新'); } catch (error) { toast(error.message); } });
 $('#search').addEventListener('input', (event) => { state.query = event.target.value; if (state.page === 'users') renderUsers(); });
-$('#nav').addEventListener('click', (event) => { const button = event.target.closest('[data-page]'); if (button) navigate(button.dataset.page); });
+$('#nav').addEventListener('click', (event) => { const button = event.target.closest('[data-page]'); if (!button) return; if (window.desktop) window.desktop.openModule(button.dataset.page); else navigate(button.dataset.page); });
 document.documentElement.dataset.theme = new URLSearchParams(location.search).get('theme') || 'light';
 
 if (state.token) boot().catch(() => logout());
@@ -732,7 +738,7 @@ if (window.desktop) {
   const note = $('.titlebar-note');
   const applyWindowState = (next) => {
     document.documentElement.dataset.windowStatus = next.status;
-    if (note) note.textContent = `Electron · ${next.glassTier} · ${next.status} · v${next.version}`;
+    if (note) note.textContent = `macOS 27 · Liquid Glass · ${next.glassTier} · ${next.status} · v${next.version}`;
   };
   window.desktop.onState(applyWindowState);
   window.desktop.getState().then(applyWindowState).catch(() => {});

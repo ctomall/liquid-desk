@@ -93,7 +93,6 @@ async function main() {
     page.on('pageerror', (error) => errors.push(String(error)));
     page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
     await page.waitForSelector('#login-form', { timeout: 20000 });
-    await page.fill('#company', 'demo');
     await page.fill('#email', 'owner@demo.test');
     await page.fill('#password', 'DemoPass!123');
     await page.click('#login-form button[type=submit]');
@@ -133,12 +132,23 @@ async function main() {
       viewport: { width: innerWidth, height: innerHeight },
       font: getComputedStyle(document.body).fontFamily,
     }));
-    for (const [name, pageName] of [['electron-overview', null], ['electron-users', 'users'], ['electron-roles', 'roles'], ['electron-org', 'org']]) {
-      if (pageName) await page.click(`[data-page="${pageName}"]`);
-      await page.waitForTimeout(400);
+    const overviewPath = join(SCREENS, 'electron-overview.png');
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: overviewPath });
+    screenshots.push(overviewPath);
+    for (const [name, pageName] of [['electron-users', 'users'], ['electron-roles', 'roles'], ['electron-org', 'org']]) {
+      const nextWindow = electronApp.waitForEvent('window');
+      await page.click(`[data-page="${pageName}"]`);
+      const modulePage = await nextWindow;
+      modulePage.on('pageerror', (error) => errors.push(String(error)));
+      modulePage.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
+      await modulePage.waitForSelector('#content', { timeout: 20000 });
+      await modulePage.waitForTimeout(700);
       const path = join(SCREENS, `${name}.png`);
-      await page.screenshot({ path });
+      await modulePage.screenshot({ path });
       screenshots.push(path);
+      await modulePage.evaluate(() => window.desktop.close());
+      await page.waitForTimeout(250);
     }
     await writeFile(join(OUT, 'README.md'), `# Electron 窗口实拍\n\n- Electron 45.7.0 / Xvfb / Playwright _electron\n- 窗口：1440×900，frame=false，titleBar 自绘，window-fsm 状态 \`ready\`
 - 说明：Xvfb 无窗口管理器，maximize 未做视觉验收；FSM 的 close/hide/show 由 4 条单测覆盖\n- Console URL：${started.url}/console/\n- Glass tier：${desktopCheck.state.glassTier}（${desktopCheck.state.glassReason}）\n- 视口：${desktopCheck.viewport.width}×${desktopCheck.viewport.height}\n- 字体：${desktopCheck.font}\n- 页面错误：${errors.length ? errors.join(' | ') : '无'}\n- OTA：0.2.1 → 0.2.2 本地签名 fixture，zip/app.asar 下载、sha256 校验、staged 暂存通过（仅验证 adapter，不是生产发布）\n- 截图：\n${screenshots.map((path) => `  - ${path}`).join('\n')}\n`, 'utf8');

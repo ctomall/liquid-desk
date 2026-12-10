@@ -25,7 +25,7 @@
 | [module-framework](module-framework.md) | **框架 v1 可执行** | 6 示例模块 / 8 扩展点 / 11 变异 / 生成器；app 接入待 P1 |
 | [identity 内核](identity/system-design.md) | **内置可执行** | 公司/用户/角色/部门/岗位/权限/审计；15/15 测试；首页/改密已截图 |
 | [identity 控制台](../apps/identity-console/README.md) | **参考实现已渲染** | 8 页（含 AI）+ 用户/审计详情 + 暗色；28 张实拍截图；Stitch 图仍 PENDING |
-| [Electron 桌面壳](../apps/desktop/README.md) | **真窗口已跑** | 1440×900、window-fsm ready、7 张 Xvfb 截图；maximize 未验收 |
+| [Electron 桌面壳](../apps/desktop/README.md) | **单模块多窗口已跑** | 每模块独立窗口、关闭/重开、Liquid Glass CSS 回退；macOS vibrancy 未真机验收 |
 | [打包 / OTA](desktop-release.md) | **Linux 包 + OTA 链路** | unpacked 275MB + AppImage 120MB；OTA 验签/下载/app.asar apply；AppImage 文件替换/签名/公证未做 |
 | [architect-draft](brief/architect-draft.md) | 附录/历史稿 | 已被 brief 合并；技术栈以 brief 的 Electron 45.x 为准 |
 | [contracts/README](../contracts/README.md) | 可执行 | 150 tokens / 14 组件 / 19 对比度对 / 32 转移 |

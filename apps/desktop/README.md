@@ -1,79 +1,58 @@
 # LiquidDesk 桌面壳（Electron）
 
-> 真实 Electron 45.7.0 窗口，不是浏览器页套壳。主进程使用 `contracts/window-fsm.ts` 生成的转移表驱动窗口状态；renderer 仍是 `apps/identity-console` 的 pg 控制台。
+> 真实 Electron 45.7.0 窗口，不是浏览器页套壳。**一个模块一个窗口**：概览/用户/角色/组织/岗位/审计/AI 各自独立窗口；关闭窗口不退出应用，可从托盘、应用菜单、全局快捷键或再次启动应用重新打开。
 
 ## 结构
 
 ```text
-apps/desktop/
-├── src/main.mjs             BrowserWindow / window-fsm / IPC
-├── src/preload.cjs          contextBridge：最小化/最大化/关闭/state
-├── src/window-runtime.mjs   由 WINDOW_TRANSITIONS 驱动的纯 reducer
-├── src/generated/           tsc 从 contracts 生成（构建产物，已入库）
-└── test/window-fsm.test.mjs 4 条 FSM 单测
+apps/desktop/src/main.mjs       每模块 BrowserWindow + tray/menu + IPC
+apps/desktop/src/preload.cjs    contextBridge: minimize/maximize/close/openModule/state
+apps/desktop/src/window-runtime  window-fsm 纯 reducer（每窗口一个实例）
+apps/desktop/test/              7 条 FSM + install adapter 单测
 ```
 
-## 运行
+## 窗口模型
+
+- 启动：打开 `overview` 窗口。
+- 侧栏点击其他模块：打开**该模块自己的窗口**；已打开则聚焦，不把多个模块塞进同一窗口。
+- 关闭：窗口关闭，进程保留；全部关闭后进程仍在托盘/快捷键。
+- 重开：
+  - 托盘菜单 / 应用菜单「模块」
+  - `Cmd/Ctrl+Shift+L`
+  - 再次启动应用（single-instance → `second-instance` → 打开/聚焦）
+  - macOS Dock 点击（`activate`）
+- 每个窗口 URL 带 `?desktop=1&module=<module>`；renderer 只渲染这一个模块，侧栏点击走 `openModule` IPC，不原地切页。
+
+## Liquid Glass
+
+- macOS：`vibrancy: 'under-window'`、透明无边框窗口、`visualEffectState:'active'`。
+- 全平台 CSS：多层玻璃背景、`backdrop-filter`（blur/saturate/brightness）、specular 高光、noise、内描边、分层阴影；所有视觉值来自 `contracts/tokens.json` 生成的 CSS 变量。
+- Linux/Xvfb：没有 macOS 原生 vibrancy，只能验证 CSS 回退，不能宣称 macOS 真材质。
+- 减少透明度/高对比：`prefers-reduced-transparency` / `prefers-contrast` 回退为不透明玻璃。
+
+## 验收
 
 ```bash
-# 1) 先启动身份内核（pg）
-node services/identity/src/cli.mjs serve --port 4310 --db liquid_desk_identity
-# 2) 构建窗口运行时（契约变更后）
-npm run desktop:build
-# 3) 启动 Electron
-npm run desktop:start
+npm run desktop:test      # 7/7
+npm run gate              # identity 15/15 + desktop 7/7 + contracts/modules/stitch
 ```
 
-默认加载 `http://127.0.0.1:4310/console/`；可用 `CONSOLE_URL` 覆盖。Linux 无特权环境用 `ELECTRON_NO_SANDBOX=1`；macOS 不要关闭 sandbox。
+实测（Xvfb/Electron 45.7.0）：
 
-## 截图
+- 概览窗口 1440×900，用户模块窗口 1280×860。
+- 点击用户模块 → 新窗口；关闭 → 窗口数 2→1；重新 `openModule` → 1→2。
+- 关闭全部 → 0，Electron 进程仍存活；再次启动应用 → single-instance 重开概览窗口 1。
+- 页面错误 0；标题栏显示模块名与 `macOS 27 · Liquid Glass`。
 
-```bash
-npm run desktop:screenshots
-# xvfb-run + 1600×1000 屏幕，Electron 窗口 1440×900
-```
+截图：
+- `/storage/artifacts/pro/liquid-glass-module-windows-20261210/electron-glass-overview.png`
+- `.../electron-glass-users-window.png`
+- `.../electron-glass-users-reopened.png`
+- `.../electron-glass-reopened.png`
 
-产物：`/storage/artifacts/pro/identity-electron-20261210/screens/`（overview/users/roles/org）。
+## 边界
 
-## 打包 / OTA
-
-```bash
-npm run desktop:package   # Linux unpacked → dist/desktop/LiquidDesk-linux-x64
-npm run desktop:screenshots
-```
-
-- Linux unpacked 包（~275MB）和 **AppImage**（~120MB）已生成。
-- AppImage 在 Xvfb 实跑并截图；AppImage 是只读 squashfs，**不能**用 app.asar adapter 替换内部 resources。
-- unpacked 包的 app.asar staged apply 已实测（0.2.1→0.2.2）；AppImage 目标文件替换已实测到 0.2.2；macOS 签名/公证、Windows 签名未实现。
-- 详见 [desktop-release](../../docs/desktop-release.md)。
-
-## 安装 adapter
-
-`src/install-adapter.mjs` 已接：
-
-1. zip：解包 `app.asar` → 暂存 → 打包应用启动前替换 `resources/app.asar`。
-2. AppImage：暂存新 `.AppImage` → 启动前校验 sha256 → 替换 `process.env.APPIMAGE` 目标文件。
-3. 实测：unpacked 0.2.1→0.2.2 app.asar；AppImage 目标文件 sha256 与新 0.2.2 一致，解包后 app.asar `package.json` version=**0.2.2**。
-
-**边界**：AppImage 文件替换已实测到目标文件/内部版本；运行中的 AppImage 完整 relaunch 未做 E2E。macOS dmg/Windows NSIS、签名/公证、回滚仍未实现。
-
-## 已验收
-
-- Electron 45.7.0 真窗口，`frame:false`、自绘 titlebar、`window-fsm` 状态 `ready`（revision 4）。
-- 1440×900 视口、0 页面错误、L1 玻璃降级（`native-bridge-missing`，Linux 无 macOS 原生桥）。
-- `WINDOW_TRANSITIONS` 的 create/materialize/loading/ready、hide/show、close/closed、RETRY guard 由 4 条单测覆盖。
-- `desktop:test` 7/7 进入 `npm run gate`（window FSM 4 + install adapter 3）。
-
-## 未验收 / 边界
-
-- **maximize**：Xvfb 没有窗口管理器，`BrowserWindow.maximize()` 不改变 `isMaximized()`；未做视觉验收。macOS 原生窗口管理器下需真机复验。
-- 透明/玻璃材质在 Linux Xvfb 只渲染 CSS 回退，不代表 macOS 27 真材质。
-- Linux unpacked/AppImage 已生成；macOS dmg/公证、Windows 安装器未做。
-- AppImage 目标文件替换已实测；运行中 AppImage 的完整 relaunch 未做 E2E。
-- 安装 adapter 只替换 app.asar；Electron 二进制/安装器替换未做。
-- renderer 仍是参考控制台，不是 Stitch 图；Stitch 仍 PENDING。
-
-## 契约
-
-- `contracts/window-fsm.ts`：8 状态 / 14 事件 / 32 转移；`window-runtime.mjs` 不复制转移表，直接 import 生成的 `WINDOW_TRANSITIONS`。
-- `contracts/window-contract.ts`：窗口角色/尺寸/拖拽/焦点/降级；生成脚本用 `tsc --noCheck`，因为契约里存在已知 token 类型漂移，不阻塞运行时生成，契约本身仍由 `npm run validate` 把关。
+- macOS 原生 vibrancy/真机材质未在本 Linux 主机验证；当前截图是 CSS 回退。
+- Xvfb 无窗口管理器，maximize/zoom 视觉未验收；`window-fsm` 单测覆盖状态转移。
+- 托盘在无 DBus 的 Xvfb 中不可用；已用 second-instance 验证关闭全部后的重开路径。
+- AppImage/OTA 逻辑未改；renderer 仍是参考控制台，不是 Stitch 图。

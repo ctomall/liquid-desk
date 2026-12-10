@@ -37,9 +37,9 @@ button { cursor: pointer; }
 }
 .traffic { display: flex; gap: var(--ld-size-traffic-light-gap); }
 .traffic i { width: var(--ld-size-traffic-light-diameter); height: var(--ld-size-traffic-light-diameter); border-radius: var(--ld-radius-full); display: block; }
-.traffic .close { background: var(--ld-color-status-danger); }
-.traffic .mini { background: var(--ld-color-status-warning); }
-.traffic .zoom { background: var(--ld-color-status-success); }
+.traffic .close { background: color-mix(in srgb, var(--ld-color-status-danger) 58%, var(--ld-color-accent-on)); }
+.traffic .mini { background: color-mix(in srgb, var(--ld-color-status-warning) 52%, var(--ld-color-accent-on)); }
+.traffic .zoom { background: color-mix(in srgb, var(--ld-color-status-success) 52%, var(--ld-color-accent-on)); }
 .window-title { font-size: var(--ld-typography-size-body); font-weight: var(--ld-typography-weight-semibold); }
 .titlebar-note { margin-left: auto; color: var(--ld-color-text-tertiary); font-size: var(--ld-typography-size-caption1); }
 .body { display: flex; flex: 1; min-height: 0; }
@@ -209,3 +209,68 @@ html[data-desktop="true"] .traffic i { -webkit-app-region: no-drag; cursor: poin
 .ai-compose { display: flex; gap: var(--ld-space-s4); align-items: flex-end; margin-top: var(--ld-space-s4); }
 .ai-compose textarea { flex: 1; min-height: 76px; resize: vertical; border-radius: var(--ld-radius-field); border: 1px solid var(--ld-color-glass-stroke); background: var(--ld-color-glass-overlay); color: var(--ld-color-text-primary); padding: var(--ld-space-s3) var(--ld-space-s4); font: inherit; outline: none; }
 .ai-compose textarea:focus { box-shadow: 0 0 0 var(--ld-size-focus-ring-width) var(--ld-color-accent-focus-ring); }
+
+/* macOS 27 Liquid Glass：真实窗口 vibrancy 由 Electron 提供，浏览器回退为分层玻璃。 */
+html[data-desktop="true"] body { background: transparent; }
+body::before {
+  content: "";
+  position: fixed;
+  inset: -18%;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 14% 16%, color-mix(in srgb, var(--ld-color-accent-fill) 42%, transparent), transparent 28%),
+    radial-gradient(circle at 84% 8%, color-mix(in srgb, var(--ld-color-status-info) 30%, transparent), transparent 30%),
+    radial-gradient(circle at 72% 92%, color-mix(in srgb, var(--ld-color-status-success) 20%, transparent), transparent 32%),
+    radial-gradient(circle at 32% 96%, color-mix(in srgb, var(--ld-color-glass-tint-ambient) 72%, transparent), transparent 30%);
+  filter: blur(48px) saturate(1.5);
+}
+.window {
+  position: relative;
+  isolation: isolate;
+  background: linear-gradient(145deg,
+    color-mix(in srgb, var(--ld-color-glass-fill) 44%, transparent),
+    color-mix(in srgb, var(--ld-color-glass-raised) 34%, transparent));
+  border-color: color-mix(in srgb, var(--ld-color-glass-specular) 34%, var(--ld-color-glass-stroke));
+  box-shadow: var(--ld-shadow-window), inset 0 1px 0 color-mix(in srgb, var(--ld-color-glass-specular) 72%, transparent);
+  backdrop-filter: blur(var(--ld-material-blur-panel)) saturate(var(--ld-material-saturation)) brightness(var(--ld-material-brightness));
+  -webkit-backdrop-filter: blur(var(--ld-material-blur-panel)) saturate(var(--ld-material-saturation)) brightness(var(--ld-material-brightness));
+}
+.window::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  border-radius: inherit;
+  background: linear-gradient(118deg,
+    color-mix(in srgb, var(--ld-color-glass-specular) 64%, transparent) 0%,
+    transparent 27%,
+    transparent 68%,
+    color-mix(in srgb, var(--ld-color-glass-specular) 22%, transparent) 100%);
+  mix-blend-mode: screen;
+  opacity: .72;
+}
+.window::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  border-radius: inherit;
+  opacity: var(--ld-material-noise-opacity);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E");
+}
+.titlebar { -webkit-app-region: drag; background: color-mix(in srgb, var(--ld-color-glass-overlay) 64%, transparent); backdrop-filter: blur(var(--ld-material-blur-chrome)) saturate(var(--ld-material-saturation)); }
+.traffic, .traffic i, .window-title, .titlebar-note { -webkit-app-region: no-drag; }
+.traffic i { box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--ld-color-glass-stroke) 80%, transparent); }
+.traffic i:hover { filter: brightness(1.18); }
+.sidebar { background: color-mix(in srgb, var(--ld-color-glass-raised) 48%, transparent); backdrop-filter: blur(var(--ld-material-blur-panel)) saturate(var(--ld-material-saturation)); }
+.toolbar { background: color-mix(in srgb, var(--ld-color-glass-overlay) 34%, transparent); backdrop-filter: blur(var(--ld-material-blur-chrome)) saturate(var(--ld-material-saturation)); }
+.card { position: relative; background: linear-gradient(150deg, color-mix(in srgb, var(--ld-color-glass-raised) 54%, transparent), color-mix(in srgb, var(--ld-color-glass-fill) 40%, transparent)); border-color: color-mix(in srgb, var(--ld-color-glass-specular) 30%, var(--ld-color-glass-stroke)); backdrop-filter: blur(var(--ld-material-blur-overlay)) saturate(var(--ld-material-saturation)); box-shadow: var(--ld-shadow-panel), inset 0 1px 0 color-mix(in srgb, var(--ld-color-glass-specular) 36%, transparent); }
+.btn { background: color-mix(in srgb, var(--ld-color-glass-raised) 86%, transparent); backdrop-filter: blur(var(--ld-material-blur-chrome)); }
+.btn.primary { background: linear-gradient(180deg, color-mix(in srgb, var(--ld-color-accent-fill) 92%, var(--ld-color-accent-on)), var(--ld-color-accent-fill)); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ld-color-accent-on) 28%, transparent); }
+.login-card { background: linear-gradient(150deg, color-mix(in srgb, var(--ld-color-glass-fill) 52%, transparent), color-mix(in srgb, var(--ld-color-glass-raised) 40%, transparent)); backdrop-filter: blur(var(--ld-material-blur-overlay)) saturate(var(--ld-material-saturation)); box-shadow: var(--ld-shadow-window), inset 0 1px 0 color-mix(in srgb, var(--ld-color-glass-specular) 60%, transparent); }
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .window, .sidebar, .toolbar, .card, .btn, .login-card { backdrop-filter: none; -webkit-backdrop-filter: none; background: var(--ld-color-glass-overlay); }
+}
