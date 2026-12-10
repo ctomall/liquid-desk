@@ -11,8 +11,11 @@ npm run desktop:package
 #   --electron-version=45.7.0 --out=dist/desktop --overwrite --asar
 ```
 
-产物：`dist/desktop/LiquidDesk-linux-x64/`，约 275MB，主程序 `LiquidDesk`。
-这是**未签名、未 AppImage 化**的 unpacked 目录；生产需要再打 AppImage/deb 并签名。
+产物：
+
+- unpacked：`dist/desktop/LiquidDesk-linux-x64/`，约 275MB，主程序 `LiquidDesk`。
+- **AppImage**：`dist/desktop-appimage/LiquidDesk-0.2.1-x86_64.AppImage`，约 120MB；`npm run desktop:appimage`。
+- AppImage 已在 Xvfb 中以 `APPIMAGE_EXTRACT_AND_RUN=1` 启动、CDP 接管、登录控制台并截图（1440×900，0 页面错误）。
 
 Electron 启动仍需身份服务：
 
@@ -61,7 +64,8 @@ Electron main update-manager
 
 已验证：0.2.1 → 0.2.2，本地 HTTP feed，DEV Ed25519 公钥 `ota/keys/ota-public.pem`，artifact 4123 bytes，sha256 校验通过，0 页面错误。
 
-**已实现**：app.asar staged apply（zip → asar → userData → 重启替换 resources/app.asar，打包副本实测 0.2.1→0.2.2）。
+**已实现**：unpacked 包的 app.asar staged apply（zip → asar → userData → 重启替换 resources/app.asar，打包副本实测 0.2.1→0.2.2）。
+**注意**：AppImage 是只读 squashfs，app.asar adapter 不能替换其中的 resources；AppImage 更新必须替换 `.AppImage` 文件，尚未实现。
 **未实现**：Electron 二进制/平台安装器替换（macOS dmg、Windows NSIS、Linux AppImage）、回滚、差分更新、后台静默更新。
 
 ### 生产发布步骤
@@ -77,12 +81,14 @@ Electron main update-manager
 | 能力 | 状态 |
 | --- | --- |
 | Electron Linux unpacked 包 | ✅ 已生成 |
+| Linux AppImage | ✅ 已生成并实跑（120MB） |
 | dmg/AppImage/deb | ❌ 未做 |
 | macOS Developer ID 签名 | ❌ 无证书，未执行 |
 | Apple notarization | ❌ 无账号，未执行 |
 | OTA 签名 manifest 检查 | ✅ 本地 fixture 验证 |
 | OTA 下载 + size/sha256 | ✅ 本地 fixture 验证 |
-| OTA app.asar 安装 | ✅ 已实测（打包副本 0.2.1→0.2.2） |
+| OTA app.asar 安装（unpacked） | ✅ 已实测（打包副本 0.2.1→0.2.2） |
+| OTA AppImage 文件替换 | ❌ 未实现（squashfs 只读） |
 | OTA 二进制/平台安装器替换、回滚 | ❌ P1 |
 | 生产密钥轮换 | ❌ 当前是 DEV key |
 

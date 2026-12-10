@@ -5,5 +5,29 @@
   "private": true,
   "description": "LiquidDesk desktop shell for the identity console",
   "main": "src/main.mjs",
-  "author": "ctomall"
+  "author": "ctomall",
+  "build": {
+    "appId": "com.liquid.desk",
+    "productName": "LiquidDesk",
+    "electronVersion": "45.7.0",
+    "asar": true,
+    "directories": {
+      "output": "../../dist/desktop-appimage",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**/*",
+      "package.json",
+      "!test/**",
+      "!README.md"
+    ],
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Utility",
+      "executableName": "liquid-desk",
+      "artifactName": "LiquidDesk-${version}-${arch}.${ext}"
+    }
+  }
 }

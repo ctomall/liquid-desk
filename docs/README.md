@@ -26,7 +26,7 @@
 | [identity 内核](identity/system-design.md) | **内置可执行** | 公司/用户/角色/部门/岗位/权限/审计；12/12 测试；页面提示词 PENDING |
 | [identity 控制台](../apps/identity-console/README.md) | **参考实现已渲染** | 7 页 + 用户/审计详情 + 暗色；26 张实拍截图；Stitch 图仍 PENDING |
 | [Electron 桌面壳](../apps/desktop/README.md) | **真窗口已跑** | 1440×900、window-fsm ready、7 张 Xvfb 截图；maximize 未验收 |
-| [打包 / OTA](desktop-release.md) | **Linux 包 + OTA 链路** | unpacked 包 275MB；OTA 验签/下载/sha256；签名/公证/安装 adapter 未做 |
+| [打包 / OTA](desktop-release.md) | **Linux 包 + OTA 链路** | unpacked 275MB + AppImage 120MB；OTA 验签/下载/app.asar apply；AppImage 文件替换/签名/公证未做 |
 | [architect-draft](brief/architect-draft.md) | 附录/历史稿 | 已被 brief 合并；技术栈以 brief 的 Electron 45.x 为准 |
 | [contracts/README](../contracts/README.md) | 可执行 | 150 tokens / 14 组件 / 19 对比度对 / 32 转移 |
 | [stitch handoff](stitch/handoff-manifest.md) | 契约就绪 / 视觉 **PENDING** | stitch 尚未交付图；验收器 7/7 自检 |

@@ -114,7 +114,7 @@ npm run ota:test → tests 7 / pass 7
 | D15 | 无身份/权限内核与公司/部门/岗位模型 | 页面只能画壳，权限不可执行 | **本次新增**：services/identity + 12 测试 + 7 页提示词；UI 接入待 IAM-2 |
 | D16 | 只有提示词，没有可看的真实页面 | stitch 未回时无法验证布局/权限态 | **本次新增**：apps/identity-console + 26 张 Chromium 截图 + 完整写路径；Stitch 图仍 PENDING |
 | D17 | 无真实桌面壳/窗口状态机 | 浏览器页不能证明 Electron 窗口 | **本次新增**：Electron 45.7 + desktop tests 6/6 + Xvfb 7 张；maximize 未验收 |
-| D18 | 无打包/签名/OTA 安装链路 | 窗口跑起来但发不出去 | Linux 包 ✅；OTA 检查/下载/验签 ✅；app.asar staged apply ✅（打包副本实测 0.2.1→0.2.2）；签名/公证/平台安装器 ❌ |
+| D18 | 无打包/签名/OTA 安装链路 | 窗口跑起来但发不出去 | Linux unpacked + AppImage ✅；OTA 检查/下载/验签 ✅；app.asar apply ✅（unpacked）；AppImage 文件替换/签名/公证 ❌ |
 
 ## 4. 验收结论
 
