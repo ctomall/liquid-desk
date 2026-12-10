@@ -1,0 +1,26 @@
+{
+  "id": "feature.sessions",
+  "name": "Sessions",
+  "version": "0.1.0",
+  "contractVersion": 2,
+  "kind": "feature",
+  "entry": {
+    "main": "main/index.ts",
+    "renderer": "renderer/index.tsx"
+  },
+  "dependsOn": [{ "id": "core.workbench", "range": "^0.1.0" }],
+  "provides": ["ld.sessions"],
+  "requires": ["ld.workbench"],
+  "activation": ["onDemand"],
+  "permissions": ["state:read", "state:write", "network", "ui:slot", "command:register", "window:create"],
+  "contributes": {
+    "routes": [{ "id": "list", "role": "main", "loaderId": "sessions.list" }],
+    "slots": [{ "id": "nav", "slot": "nav", "order": 10, "loaderId": "sessions.nav" }],
+    "commands": [{ "id": "open", "title": "打开会话", "shortcut": "Cmd+Shift+S", "loaderId": "sessions.open" }],
+    "panels": [{ "id": "session-panel", "title": "会话", "windowId": "session-panel", "loaderId": "sessions.panel" }],
+    "settings": [{ "id": "preferences", "title": "会话偏好", "order": 10, "loaderId": "sessions.settings" }],
+    "services": [{ "token": "ld.sessions", "lifetime": "singleton" }],
+    "events": [{ "type": "session.selected", "direction": "publish" }],
+    "windows": [{ "id": "session-panel", "role": "panel", "routeId": "list" }]
+  }
+}

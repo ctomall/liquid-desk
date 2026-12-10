@@ -1,0 +1,27 @@
+# {{id}}
+
+> 由 `scripts/create-module.mjs` 生成。只声明模块契约，不复制 core 逻辑。
+
+## 结构
+
+```text
+{{id}}/
+├── manifest.json       # 扩展点/依赖/权限（JSON-safe，无函数）
+├── index.ts            # 运行时注册 + loaders
+├── renderer/           # route / slot / command 的 UI 入口
+└── test.mjs            # 模块自测
+```
+
+## 接入步骤
+
+1. 改 `manifest.json`：id/name/version、dependsOn、permissions、contributes。
+2. 在 `renderer/` 实现路由/插槽/命令；视觉值只用 `var(--ld-*)`。
+3. 把模块加进 `modules/registry.json`。
+4. 跑 `npm run modules:validate`。
+5. 跑 `npm run gate`，确认没有跨层 import/硬编码。
+
+## 边界
+
+- 不 import 其他 feature 模块；共享走 contracts/service/event。
+- 不创建 BrowserWindow；通过 `window:create` 权限 + window contribution。
+- 不写死颜色/圆角/间距/字号/动效；用 tokens。

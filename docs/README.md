@@ -9,7 +9,7 @@
 | 角色 | 阅读顺序 | 你会得到 |
 | --- | --- | --- |
 | 产品 / 评审 | [engineering-brief](brief/engineering-brief.md) → [review-record](review/review-record.md) → [quality-review](quality-review.md) | 可行性、范围、P0 处置、C1–C7 条件、文档质量结论 |
-| 架构 / 后端 | brief §2/§4 → [contracts/README](../contracts/README.md) → [window-fsm.ts](../contracts/window-fsm.ts) → [architect-draft](brief/architect-draft.md) | 六层边界、依赖规则、IPC/窗口/状态设计、待补契约 |
+| 架构 / 后端 | brief §2/§4 → [module-framework](module-framework.md) → [contracts/README](../contracts/README.md) → [window-fsm.ts](../contracts/window-fsm.ts) | 六层边界、模块扩展点、依赖规则、窗口/状态设计 |
 | 前端 / 设计 | [tokens.json](../contracts/tokens.json) → [ui-contract.ts](../contracts/ui-contract.ts) → [stitch handoff](stitch/handoff-manifest.md) → [prompt pack](stitch/prompt-pack.md) → [acceptance](stitch/acceptance.md) | 视觉值、组件 props/状态、stitch 交付与验收 |
 | 安全 / 合规 | [review-record](review/review-record.md) → C1/C2/C3 → [contracts/README](../contracts/README.md) | 已识别风险、未关闭安全条件、禁止事项 |
 | 发布 / 运维 | [ota/README](../ota/README.md) → [release template](../ota/release-ota.workflow.yml) → [development](development.md) | OTA manifest/签名/客户端校验、发布流程、已知阻断 |
@@ -22,6 +22,7 @@
 | [engineering-brief](brief/engineering-brief.md) | **CONDITIONAL v0.2.1** | 六段设计 + P0 处置 + C1–C7；v0.2.1 仅文档澄清 |
 | [review-record](review/review-record.md) | **CONDITIONAL** | 三份独立评审、hash 基线、未关闭条件 |
 | [product-form](product-form.md) | 说明文档 | 桌面 Electron，不是浏览器网页系统；H-27 待确认 |
+| [module-framework](module-framework.md) | **框架 v1 可执行** | 4 示例模块 / 8 扩展点 / 11 变异 / 生成器；app 接入待 P1 |
 | [architect-draft](brief/architect-draft.md) | 附录/历史稿 | 已被 brief 合并；技术栈以 brief 的 Electron 45.x 为准 |
 | [contracts/README](../contracts/README.md) | 可执行 | 150 tokens / 14 组件 / 19 对比度对 / 32 转移 |
 | [stitch handoff](stitch/handoff-manifest.md) | 契约就绪 / 视觉 **PENDING** | stitch 尚未交付图；验收器 7/7 自检 |
@@ -33,7 +34,7 @@
 ## 3. 命令（先跑，再看文档）
 
 ```bash
-npm run gate        # token 漂移 + 10 类契约门禁 + 12 变异 + stitch 7/7
+npm run gate        # token 漂移 + 10 类契约门禁 + 12 变异 + 模块校验 + stitch 7/7
 npm run ota:test    # OTA manifest/签名/客户端 7/7
 node ota/src/cli.mjs --help
 ```
@@ -55,6 +56,7 @@ node ota/src/cli.mjs --help
 - **C1**：`contracts/{ipc,module,errors,state}.ts` 与 gate 扩展未落；brief 只有元数据表。
 - **C3**：威胁模型/认证/密钥文档未写；安全验收不能签字。
 - **H-25/H-26**：token slot 语义角色、未引用 token 审计、doc-ref lint 未落。
+- **模块框架**：契约/校验/生成器已落；app 的 build-time registry 与 loaders 接入待 P1（不是文档缺口）。
 - **stitch**：视觉稿/切图未交付；当前只有契约、prompt、验收器。
 - **OTA**：无 app 构建/签名/公证；GitHub Actions workflow 因 token 无 `workflow` scope 未激活，模板在 `ota/release-ota.workflow.yml`。
 

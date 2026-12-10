@@ -1,0 +1,26 @@
+{
+  "id": "{{id}}",
+  "name": "{{name}}",
+  "version": "{{version}}",
+  "contractVersion": {{contractVersion}},
+  "kind": "{{kind}}",
+  "entry": {
+    "main": "index.ts",
+    "renderer": "renderer/main.tsx"
+  },
+  "dependsOn": [{ "id": "core.workbench", "range": "^0.1.0" }],
+  "provides": ["ld.{{local}}"],
+  "requires": ["ld.workbench"],
+  "activation": ["onDemand"],
+  "permissions": ["state:read", "ui:slot", "command:register"],
+  "contributes": {
+    "routes": [{ "id": "main", "role": "main", "loaderId": "{{local}}.main" }],
+    "slots": [{ "id": "nav", "slot": "nav", "order": 100, "loaderId": "{{local}}.nav" }],
+    "commands": [{ "id": "open", "title": "打开{{name}}", "loaderId": "{{local}}.open" }],
+    "panels": [],
+    "settings": [],
+    "services": [{ "token": "ld.{{local}}", "lifetime": "singleton" }],
+    "events": [],
+    "windows": []
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "id": "feature.insights",
+  "name": "Insights",
+  "version": "0.1.0",
+  "contractVersion": 2,
+  "kind": "feature",
+  "entry": {
+    "main": "main/index.ts",
+    "renderer": "renderer/index.tsx"
+  },
+  "dependsOn": [{ "id": "core.workbench", "range": "^0.1.0" }],
+  "provides": ["ld.insights"],
+  "requires": ["ld.workbench"],
+  "activation": ["onDemand"],
+  "permissions": ["state:read", "network", "ui:slot", "command:register"],
+  "contributes": {
+    "routes": [{ "id": "overview", "role": "main", "loaderId": "insights.overview" }],
+    "slots": [{ "id": "nav", "slot": "nav", "order": 20, "loaderId": "insights.nav" }],
+    "commands": [{ "id": "open", "title": "打开指标", "shortcut": "Cmd+Shift+I", "loaderId": "insights.open" }],
+    "panels": [],
+    "settings": [],
+    "services": [{ "token": "ld.insights", "lifetime": "singleton" }],
+    "events": [{ "type": "insights.rangeChanged", "direction": "publish" }],
+    "windows": []
+  }
+}

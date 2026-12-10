@@ -1,0 +1,25 @@
+{
+  "id": "theme.liquid",
+  "name": "Liquid Theme",
+  "version": "0.1.0",
+  "contractVersion": 2,
+  "kind": "theme",
+  "entry": {
+    "renderer": "renderer/index.tsx"
+  },
+  "dependsOn": [],
+  "provides": ["ld.theme"],
+  "requires": [],
+  "activation": ["onStartup"],
+  "permissions": [],
+  "contributes": {
+    "routes": [],
+    "slots": [],
+    "commands": [],
+    "panels": [],
+    "settings": [],
+    "services": [{ "token": "ld.theme", "lifetime": "singleton" }],
+    "events": [],
+    "windows": []
+  }
+}

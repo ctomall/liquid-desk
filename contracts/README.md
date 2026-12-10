@@ -13,6 +13,8 @@
 | [`ui-contract.ts`](ui-contract.ts) | 14 个组件的 props / variants / states / tokenSlots / a11y | lead + 前端 + 设计 |
 | [`window-contract.ts`](window-contract.ts) | 4 类窗口、标题栏、拖拽、焦点、缩放、菜单、快捷键、L0/L1/L2 降级 | lead + 桌面端 |
 | [`window-fsm.ts`](window-fsm.ts) | 8 状态 × 14 事件、合法转移、RETRY 守卫、`resolveGlassTier` 纯函数 | lead + 桌面端 |
+| [`module-framework.ts`](module-framework.ts) | 模块 manifest / 8 扩展点 / 权限 / contributionKey 契约 | lead + 架构 |
+| [`module-manifest.schema.json`](module-manifest.schema.json) | 模块 manifest 的 JSON Schema | lead + 架构 |
 
 ## 生成链路
 
@@ -67,3 +69,5 @@ CI 用 `node scripts/build-tokens.mjs --check` 做漂移检测；生成物与源
 8. 窗口 FSM（8 状态 × 14 事件、32 条合法转移、RETRY 守卫、玻璃解析优先级）
 9. 对比度覆盖（语义色/组件文字槽必须入 pair 或登记豁免）
 10. 变异自检（12 个负例，证明门禁会拦人）
+
+`scripts/validate-modules.mjs` 另跑模块框架校验：manifest schema、依赖图/环、feature→feature、扩展点/服务/权限、贡献点冲突；11 个变异 + 生成器 7 文件自测。

@@ -1,0 +1,164 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:liquid-desk:module-manifest:2",
+  "title": "LiquidDesk module manifest",
+  "type": "object",
+  "required": ["id", "name", "version", "contractVersion", "kind", "entry", "dependsOn", "provides", "requires", "activation", "permissions", "contributes"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string", "pattern": "^(core|feature|theme|integration)\\.[a-z][a-z0-9-]*$" },
+    "name": { "type": "string", "minLength": 1 },
+    "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+    "contractVersion": { "type": "integer", "minimum": 1 },
+    "kind": { "enum": ["core", "feature", "theme", "integration"] },
+    "entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "main": { "type": "string" },
+        "preload": { "type": "string" },
+        "renderer": { "type": "string" }
+      }
+    },
+    "dependsOn": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "range"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string" },
+          "range": { "type": "string" },
+          "optional": { "type": "boolean" }
+        }
+      }
+    },
+    "provides": { "type": "array", "items": { "type": "string" } },
+    "requires": { "type": "array", "items": { "type": "string" } },
+    "activation": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "enum": ["onStartup", "onWindow", "onCommand", "onDemand"] }
+    },
+    "permissions": {
+      "type": "array",
+      "items": { "enum": ["state:read", "state:write", "window:create", "window:control", "ui:slot", "command:register", "network", "fs:userData", "clipboard", "native:glass"] }
+    },
+    "contributes": {
+      "type": "object",
+      "required": ["routes", "slots", "commands", "panels", "settings", "services", "events", "windows"],
+      "additionalProperties": false,
+      "properties": {
+        "routes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "role", "loaderId"],
+            "additionalProperties": false,
+            "properties": {
+              "id": { "type": "string" },
+              "role": { "enum": ["main", "panel"] },
+              "loaderId": { "type": "string" }
+            }
+          }
+        },
+        "slots": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "slot", "order", "loaderId"],
+            "additionalProperties": false,
+            "properties": {
+              "id": { "type": "string" },
+              "slot": { "enum": ["nav", "toolbar", "sidebar", "statusbar"] },
+              "order": { "type": "integer" },
+              "loaderId": { "type": "string" }
+            }
+          }
+        },
+        "commands": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "title", "loaderId"],
+            "additionalProperties": false,
+            "properties": {
+              "id": { "type": "string" },
+              "title": { "type": "string" },
+              "shortcut": { "type": "string" },
+              "loaderId": { "type": "string" }
+            }
+          }
+        },
+        "panels": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "title", "windowId", "loaderId"],
+            "additionalProperties": false,
+            "properties": {
+              "id": { "type": "string" },
+              "title": { "type": "string" },
+              "windowId": { "type": "string" },
+              "loaderId": { "type": "string" }
+            }
+          }
+        },
+        "settings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "title", "order", "loaderId"],
+            "additionalProperties": false,
+            "properties": {
+              "id": { "type": "string" },
+              "title": { "type": "string" },
+              "order": { "type": "integer" },
+              "loaderId": { "type": "string" }
+            }
+          }
+        },
+        "services": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["token", "lifetime"],
+            "additionalProperties": false,
+            "properties": {
+              "token": { "type": "string", "pattern": "^[a-z][a-z0-9-]*\\.[a-z][a-z0-9-]*$" },
+              "lifetime": { "enum": ["singleton", "window", "transient"] }
+            }
+          }
+        },
+        "events": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["type", "direction"],
+            "additionalProperties": false,
+            "properties": {
+              "type": { "type": "string" },
+              "direction": { "enum": ["subscribe", "publish"] }
+            }
+          }
+        },
+        "windows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "role", "routeId"],
+            "additionalProperties": false,
+            "properties": {
+              "id": { "type": "string" },
+              "role": { "enum": ["main", "panel", "dialog", "utility"] },
+              "routeId": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "restorableWindows": { "type": "array", "items": { "type": "string" } },
+    "featureFlag": { "type": "string" },
+    "required": { "type": "boolean" }
+  }
+}

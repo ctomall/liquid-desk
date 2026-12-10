@@ -1,0 +1,18 @@
+import type { ModuleContext, ModuleRuntimeRegistration } from '../../contracts/module-framework';
+import manifest from './manifest.json' with { type: 'json' };
+
+export const moduleRegistration: ModuleRuntimeRegistration = {
+  manifest,
+  loaders: {
+    '{{local}}.main': () => import('./renderer/main'),
+    '{{local}}.nav': () => import('./renderer/nav'),
+    '{{local}}.open': () => import('./renderer/command'),
+  },
+  register(ctx: ModuleContext) {
+    ctx.logger.info('module registered', { module: '{{id}}' });
+  },
+  activate(ctx: ModuleContext) {
+    ctx.logger.info('module activated', { module: '{{id}}' });
+  },
+  deactivate() {},
+};

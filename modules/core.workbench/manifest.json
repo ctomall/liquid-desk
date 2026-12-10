@@ -1,0 +1,27 @@
+{
+  "id": "core.workbench",
+  "name": "Workbench",
+  "version": "0.1.0",
+  "contractVersion": 2,
+  "kind": "core",
+  "entry": {
+    "main": "main/index.ts",
+    "renderer": "renderer/index.tsx"
+  },
+  "dependsOn": [],
+  "provides": ["ld.workbench"],
+  "requires": [],
+  "activation": ["onStartup"],
+  "permissions": ["state:read", "state:write", "window:create", "window:control", "ui:slot", "command:register"],
+  "contributes": {
+    "routes": [{ "id": "home", "role": "main", "loaderId": "workbench.home" }],
+    "slots": [{ "id": "nav", "slot": "nav", "order": 0, "loaderId": "workbench.nav" }],
+    "commands": [{ "id": "open", "title": "打开工作台", "shortcut": "Cmd+K", "loaderId": "workbench.open" }],
+    "panels": [],
+    "settings": [],
+    "services": [{ "token": "ld.workbench", "lifetime": "singleton" }],
+    "events": [],
+    "windows": [{ "id": "main", "role": "main", "routeId": "home" }]
+  },
+  "required": true
+}

@@ -110,6 +110,7 @@ npm run ota:test → tests 7 / pass 7
 | D11 | H 表 owner 是角色非实名 | C6 会签未完成 | OPEN C6 |
 | D12 | 文档无 owner/updated 元数据 | 过期无人认领 | 建议随 H-26 一起做 |
 | D13 | 未单列“桌面 vs 网页”产品形态 | 读者误以为是网页系统 | **本次修复**：product-form.md + H-27 |
+| D14 | 无“后期加模块”框架/示例/生成器 | 每加功能都可能改 core | **本次新增**：module-framework + 4 示例 + 校验/生成器；app 接入待 P1 |
 
 ## 4. 验收结论
 
