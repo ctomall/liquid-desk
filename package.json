@@ -12,11 +12,14 @@
     "validate": "node --no-warnings scripts/validate-contracts.mjs",
     "stitch:check": "node --no-warnings scripts/check-stitch-handoff.mjs",
     "stitch:selftest": "node --no-warnings scripts/check-stitch-handoff.mjs --self-test",
-    "gate": "npm run tokens:check && npm run validate && npm run modules:validate && npm run stitch:selftest",
+    "gate": "npm run tokens:check && npm run validate && npm run modules:validate && npm run identity:test && npm run stitch:selftest",
     "ota:test": "node --test ota/test/ota.test.mjs",
     "ota:keygen": "node ota/src/cli.mjs keygen --out-dir .ota-keys",
     "modules:validate": "node --no-warnings scripts/validate-modules.mjs",
     "modules:new": "node --no-warnings scripts/create-module.mjs",
-    "modules:selftest": "node --no-warnings scripts/validate-modules.mjs --self-test && node --no-warnings scripts/create-module.mjs --self-test"
+    "modules:selftest": "node --no-warnings scripts/validate-modules.mjs --self-test && node --no-warnings scripts/create-module.mjs --self-test",
+    "identity:test": "node --test services/identity/test/identity.test.mjs",
+    "identity:seed": "node services/identity/src/cli.mjs seed",
+    "identity:serve": "node services/identity/src/cli.mjs serve"
   }
 }

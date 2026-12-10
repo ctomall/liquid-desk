@@ -1,5 +1,6 @@
 node_modules/
 dist/
+services/identity/data/
 .ota-keys/
 .DS_Store
 *.log

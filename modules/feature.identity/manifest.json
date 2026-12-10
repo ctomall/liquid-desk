@@ -1,0 +1,34 @@
+{
+  "id": "feature.identity",
+  "name": "Identity & Access",
+  "version": "0.1.0",
+  "contractVersion": 2,
+  "kind": "feature",
+  "entry": {
+    "main": "main/index.ts",
+    "renderer": "renderer/index.tsx"
+  },
+  "dependsOn": [{ "id": "core.workbench", "range": "^0.1.0" }],
+  "provides": ["ld.identity"],
+  "requires": ["ld.workbench"],
+  "activation": ["onDemand"],
+  "permissions": ["state:read", "state:write", "network", "ui:slot", "command:register"],
+  "contributes": {
+    "routes": [
+      { "id": "overview", "role": "main", "loaderId": "identity.overview" },
+      { "id": "companies", "role": "main", "loaderId": "identity.companies" },
+      { "id": "users", "role": "main", "loaderId": "identity.users" },
+      { "id": "roles", "role": "main", "loaderId": "identity.roles" },
+      { "id": "org", "role": "main", "loaderId": "identity.org" },
+      { "id": "positions", "role": "main", "loaderId": "identity.positions" },
+      { "id": "audit", "role": "main", "loaderId": "identity.audit" }
+    ],
+    "slots": [{ "id": "nav", "slot": "nav", "order": 30, "loaderId": "identity.nav" }],
+    "commands": [{ "id": "open", "title": "打开身份与权限", "shortcut": "Cmd+Shift+U", "loaderId": "identity.open" }],
+    "panels": [],
+    "settings": [{ "id": "identity", "title": "身份与权限", "order": 20, "loaderId": "identity.settings" }],
+    "services": [{ "token": "ld.identity", "lifetime": "singleton" }],
+    "events": [{ "type": "identity.changed", "direction": "publish" }],
+    "windows": []
+  }
+}

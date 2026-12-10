@@ -141,7 +141,7 @@ modules/<module-id>/
 └── test.mjs
 ```
 
-示例模块（只有 manifest，不是已实现代码）：`core.workbench`、`feature.sessions`、`feature.insights`、`theme.liquid`；见 [`modules/registry.json`](../modules/registry.json)。
+示例模块（只有 manifest，不是已实现代码）：`core.workbench`、`feature.sessions`、`feature.insights`、`theme.liquid`、`feature.identity`；见 [`modules/registry.json`](../modules/registry.json)。
 
 ## 10. 什么时候拆模块
 
@@ -168,7 +168,7 @@ modules/<module-id>/
 ## 12. 验收与路线
 
 ```bash
-npm run modules:validate   # 4 示例模块 + 11 变异
+npm run modules:validate   # 5 示例模块 + 11 变异
 npm run modules:selftest   # validator + generator 自测
 npm run gate               # 契约 + 模块 + stitch 自检
 ```

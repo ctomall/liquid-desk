@@ -13,7 +13,8 @@
 | 唯一视觉源（150 tokens） | [`contracts/tokens.json`](contracts/tokens.json) | 可执行 |
 | 对比度门禁（19 pairs） | [`contracts/contrast.contract.json`](contracts/contrast.contract.json) | 全 PASS |
 | 14 个组件契约 | [`contracts/ui-contract.ts`](contracts/ui-contract.ts) | 可执行 |
-| 模块框架（8 扩展点/生成器/清单校验） | [`docs/module-framework.md`](docs/module-framework.md) | 4 示例模块 + 11 变异 PASS |
+| 模块框架（8 扩展点/生成器/清单校验） | [`docs/module-framework.md`](docs/module-framework.md) | 5 示例模块 + 11 变异 PASS |
+| 身份/权限内核（公司/用户/角色/部门/岗位） | [`services/identity/README.md`](services/identity/README.md) | 10/10 测试；页面提示词 PENDING |
 | 4 类窗口 + 降级契约 | [`contracts/window-contract.ts`](contracts/window-contract.ts) | 可执行 |
 | token 生成物 | [`apps/desktop/src/layers/contracts/generated/`](apps/desktop/src/layers/contracts/generated/tokens.css) | 自动生成 |
 | stitch 交付契约 | [`docs/stitch/handoff-manifest.md`](docs/stitch/handoff-manifest.md) | stitch PENDING |
@@ -25,7 +26,7 @@
 ## 一条命令验证契约
 
 ```bash
-npm run gate   # tokens:check + 10 类契约门禁 + 12 个变异 + 模块校验 + stitch 自检 7/7
+npm run gate   # tokens:check + 契约门禁 + 模块校验 + identity 10/10 + stitch 自检 7/7
 ```
 
 契约层已实际运行通过（证据：[`evidence/contracts-validation.txt`](evidence/contracts-validation.txt)）。stitch 尚未交付，`check-stitch-handoff.mjs` 默认运行失败是预期状态，不是缺陷。
